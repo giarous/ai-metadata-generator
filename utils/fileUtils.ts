@@ -1,4 +1,3 @@
-
 /**
  * Converts a File object to a Base64 string.
  */
@@ -6,7 +5,11 @@ export const fileToBase64 = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result as string);
+    reader.onload = () => {
+      const result = reader.result as string;
+      // Strip the prefix so we consistently pass raw base64 strings everywhere
+      resolve(result.split(',')[1]); 
+    };
     reader.onerror = (error) => reject(error);
   });
 };
@@ -17,7 +20,10 @@ export const fileToBase64 = (file: File): Promise<string> => {
 export const resizeImage = (base64: string, maxWidth: number = 2048): Promise<string> => {
   return new Promise((resolve) => {
     const img = new Image();
-    img.src = base64;
+    // If prefix is missing (raw base64), prepend a generic data URI prefix to allow loading.
+    // Browsers generally handle type sniffing well even if we default to image/jpeg.
+    img.src = base64.startsWith('data:') ? base64 : `data:image/jpeg;base64,${base64}`;
+
     img.onload = () => {
       const canvas = document.createElement('canvas');
       let width = img.width;

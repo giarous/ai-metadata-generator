@@ -76,6 +76,7 @@ const App: React.FC = () => {
       .map(img => ({
         Filename: img.file.name,
         Title: img.metadata?.title,
+        Description: img.metadata?.description,
         Keywords: img.metadata?.keywords.join(', '),
         ExportTargets: settings.exportOptions.join('; ')
       }));
