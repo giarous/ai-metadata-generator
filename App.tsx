@@ -51,6 +51,23 @@ const App: React.FC = () => {
     localStorage.setItem('metadatagen_settings_v1', JSON.stringify(settings));
   }, [settings]);
 
+  // Track images ref for cleanup on unmount
+  const imagesRef = useRef<ImageFile[]>([]);
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
+
+  // Cleanup object URLs on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      imagesRef.current.forEach(img => {
+        if (img.previewUrl && img.previewUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(img.previewUrl);
+        }
+      });
+    };
+  }, []);
+
   const [isSettingsExpanded, setIsSettingsExpanded] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [editingKeyword, setEditingKeyword] = useState<{ imgId: string, index: number, value: string } | null>(null);
@@ -108,6 +125,15 @@ const App: React.FC = () => {
     setImages((prev) => [...prev, ...newImages]);
   }, []);
 
+  const handleClearAll = () => {
+    images.forEach(img => {
+      if (img.previewUrl && img.previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(img.previewUrl);
+      }
+    });
+    setImages([]);
+  };
+
   const processImages = async () => {
     if (isProcessing) return;
 
@@ -150,10 +176,21 @@ const App: React.FC = () => {
             // Default to Gemini
             metadata = await generateMetadata(img.base64, img.file.type, settings);
           }
+          
+          // Cleanup blob URL to free memory and switch to base64 preview
+          if (img.previewUrl && img.previewUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(img.previewUrl);
+          }
 
           setImages((prev) =>
             prev.map((i) =>
-              i.id === img.id ? { ...i, status: ProcessingStatus.DONE, metadata } : i
+              i.id === img.id ? { 
+                ...i, 
+                status: ProcessingStatus.DONE, 
+                metadata,
+                // Replace blob URL with Data URI using the optimized base64
+                previewUrl: `data:image/jpeg;base64,${i.base64}` 
+              } : i
             )
           );
         } catch (error: any) {
@@ -180,7 +217,13 @@ const App: React.FC = () => {
   };
 
   const removeImage = (id: string) => {
-    setImages(prev => prev.filter(img => img.id !== id));
+    setImages(prev => {
+      const imgToRemove = prev.find(img => img.id === id);
+      if (imgToRemove && imgToRemove.previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(imgToRemove.previewUrl);
+      }
+      return prev.filter(img => img.id !== id);
+    });
   };
 
   const deleteKeyword = (imgId: string, kwIndex: number) => {
@@ -285,7 +328,7 @@ const App: React.FC = () => {
                   </h4>
                   <div className="flex items-center gap-3">
                     <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase">{images.length} file</span>
-                    <button onClick={() => setImages([])} className="bg-red-500 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 hover:bg-red-600">
+                    <button onClick={handleClearAll} className="bg-red-500 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 hover:bg-red-600">
                       <i className="fas fa-trash"></i> Clear All
                     </button>
                   </div>
