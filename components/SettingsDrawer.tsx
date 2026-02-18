@@ -15,167 +15,190 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   availableModels,
   toggleExportOption
 }) => {
+  // Collapsible States - Defaulting to false (collapsed)
+  const [isParamsExpanded, setIsParamsExpanded] = useState(false);
+  const [isExportExpanded, setIsExportExpanded] = useState(false);
+  const [isModelExpanded, setIsModelExpanded] = useState(false);
+  const [isThemeExpanded, setIsThemeExpanded] = useState(false);
+  const [isPromptExpanded, setIsPromptExpanded] = useState(false);
   const [isApiKeysExpanded, setIsApiKeysExpanded] = useState(false);
 
+  // Helper styles
+  const getChevronClass = (isExpanded: boolean) => 
+    `fas fa-chevron-up transition-transform duration-300 ${!isExpanded ? 'rotate-180' : ''}`;
+
+  const getContainerClass = (isExpanded: boolean) =>
+    `transition-height duration-300 overflow-hidden ${isExpanded ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`;
+
+  const headerBtnClass = "w-full flex items-center justify-between p-4 bg-slate-50/50 hover:bg-slate-50 transition-colors border-b border-slate-100";
+
   return (
-    <aside className="w-full lg:w-[380px] space-y-6">
+    <aside className="w-full lg:w-[380px] space-y-4">
       
-      {/* Essential Settings (Moved from Main Area) */}
-      <section className="border border-slate-200 rounded-lg bg-white p-6 shadow-sm space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-          <div>
-            <h3 className="font-bold text-slate-700 flex items-center gap-2 uppercase tracking-widest text-sm">
-              <i className="fas fa-sliders text-blue-500"></i> Parameters
-            </h3>
-          </div>
-        </div>
+      {/* Parameters Section */}
+      <section className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden">
+        <button onClick={() => setIsParamsExpanded(!isParamsExpanded)} className={headerBtnClass}>
+          <h3 className="font-bold text-slate-700 flex items-center gap-2 uppercase tracking-widest text-sm">
+            <i className="fas fa-sliders text-blue-500"></i> Parameters
+          </h3>
+          <i className={getChevronClass(isParamsExpanded)}></i>
+        </button>
         
-        <div className="space-y-6">
-            {/* Title Length */}
-            <div className="space-y-3">
-            <div className="flex justify-between items-center">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                <i className="fas fa-heading text-slate-400"></i> Title Length
-                </label>
-                <span className="text-xs font-black text-slate-700">{settings.titleLength} chars</span>
-            </div>
-            <input 
-                type="range" 
-                min="50" 
-                max="200" 
-                value={settings.titleLength} 
-                onChange={(e) => setSettings(prev => ({...prev, titleLength: parseInt(e.target.value)}))} 
-                className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" 
-            />
-            </div>
-            
-            {/* Keyword Count */}
-            <div className="space-y-3">
-            <div className="flex justify-between items-center">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                <i className="fas fa-tags text-slate-400"></i> Keywords Count
-                </label>
-                <span className="text-xs font-black text-slate-700">{settings.keywordCount} items</span>
-            </div>
-            <input 
-                type="range" 
-                min="10" 
-                max="50" 
-                value={settings.keywordCount} 
-                onChange={(e) => setSettings(prev => ({...prev, keywordCount: parseInt(e.target.value)}))} 
-                className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" 
-            />
-            </div>
-
-            {/* Description Length */}
-            <div className="space-y-3">
-            <div className="flex justify-between items-center">
-                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                <i className="fas fa-align-left text-slate-400"></i> Description Length
-                </label>
-                <span className="text-xs font-black text-slate-700">{settings.descriptionLength} chars</span>
-            </div>
-            <input 
-                type="range" 
-                min="100" 
-                max="300" 
-                value={settings.descriptionLength} 
-                onChange={(e) => setSettings(prev => ({...prev, descriptionLength: parseInt(e.target.value)}))} 
-                className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" 
-            />
-            </div>
-
-            {/* Keyword Format */}
-            <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                <i className="fas fa-list-ul text-slate-400"></i> Keyword Format
-            </label>
-            <div className="flex bg-slate-100 p-1 rounded-md">
-                {(['single', 'double', 'auto'] as const).map(f => (
-                <button 
-                    key={f} 
-                    onClick={() => setSettings(prev => ({...prev, keywordFormat: f}))}
-                    className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded transition-all ${
-                    settings.keywordFormat === f 
-                        ? 'bg-white text-blue-600 shadow-sm' 
-                        : 'text-slate-400 hover:text-slate-600'
-                    }`}
-                >
-                    <i className={`fas ${f === 'single' ? 'fa-tag' : f === 'double' ? 'fa-tags' : 'fa-magic'} mr-1`}></i>
-                    {f}
-                </button>
-                ))}
-            </div>
-            </div>
-
-            {/* Include Keywords */}
-            <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                <i className="fas fa-plus-circle text-slate-400"></i> Include Keywords
-            </label>
-            <div className="flex gap-2">
+        <div className={getContainerClass(isParamsExpanded)}>
+           <div className="p-6 space-y-6">
+              {/* Title Length */}
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <i className="fas fa-heading text-slate-400"></i> Title Length
+                    </label>
+                    <span className="text-xs font-black text-slate-700">{settings.titleLength} chars</span>
+                </div>
                 <input 
-                type="text" 
-                value={settings.includeKeywords}
-                onChange={(e) => setSettings(prev => ({...prev, includeKeywords: e.target.value}))}
-                placeholder="technology, AI..."
-                className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
+                    type="range" 
+                    min="50" 
+                    max="200" 
+                    value={settings.titleLength} 
+                    onChange={(e) => setSettings(prev => ({...prev, titleLength: parseInt(e.target.value)}))} 
+                    className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" 
                 />
-            </div>
-            </div>
-
-            {/* Exclude Keywords */}
-            <div className="space-y-2">
-            <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                <i className="fas fa-minus-circle text-slate-400"></i> Exclude Keywords
-            </label>
-            <div className="flex gap-2">
+              </div>
+              
+              {/* Keyword Count */}
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <i className="fas fa-tags text-slate-400"></i> Keywords Count
+                    </label>
+                    <span className="text-xs font-black text-slate-700">{settings.keywordCount} items</span>
+                </div>
                 <input 
-                type="text" 
-                value={settings.excludeKeywords}
-                onChange={(e) => setSettings(prev => ({...prev, excludeKeywords: e.target.value}))}
-                placeholder="spam, generic..."
-                className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
+                    type="range" 
+                    min="10" 
+                    max="50" 
+                    value={settings.keywordCount} 
+                    onChange={(e) => setSettings(prev => ({...prev, keywordCount: parseInt(e.target.value)}))} 
+                    className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" 
                 />
-            </div>
-            </div>
+              </div>
+
+              {/* Description Length */}
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <i className="fas fa-align-left text-slate-400"></i> Description Length
+                    </label>
+                    <span className="text-xs font-black text-slate-700">{settings.descriptionLength} chars</span>
+                </div>
+                <input 
+                    type="range" 
+                    min="100" 
+                    max="300" 
+                    value={settings.descriptionLength} 
+                    onChange={(e) => setSettings(prev => ({...prev, descriptionLength: parseInt(e.target.value)}))} 
+                    className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" 
+                />
+              </div>
+
+              {/* Keyword Format */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <i className="fas fa-list-ul text-slate-400"></i> Keyword Format
+                </label>
+                <div className="flex bg-slate-100 p-1 rounded-md">
+                    {(['single', 'double', 'auto'] as const).map(f => (
+                    <button 
+                        key={f} 
+                        onClick={() => setSettings(prev => ({...prev, keywordFormat: f}))}
+                        className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded transition-all ${
+                        settings.keywordFormat === f 
+                            ? 'bg-white text-blue-600 shadow-sm' 
+                            : 'text-slate-400 hover:text-slate-600'
+                        }`}
+                    >
+                        <i className={`fas ${f === 'single' ? 'fa-tag' : f === 'double' ? 'fa-tags' : 'fa-magic'} mr-1`}></i>
+                        {f}
+                    </button>
+                    ))}
+                </div>
+              </div>
+
+              {/* Include Keywords */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <i className="fas fa-plus-circle text-slate-400"></i> Include Keywords
+                </label>
+                <div className="flex gap-2">
+                    <input 
+                    type="text" 
+                    value={settings.includeKeywords}
+                    onChange={(e) => setSettings(prev => ({...prev, includeKeywords: e.target.value}))}
+                    placeholder="technology, AI..."
+                    className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
+                    />
+                </div>
+              </div>
+
+              {/* Exclude Keywords */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <i className="fas fa-minus-circle text-slate-400"></i> Exclude Keywords
+                </label>
+                <div className="flex gap-2">
+                    <input 
+                    type="text" 
+                    value={settings.excludeKeywords}
+                    onChange={(e) => setSettings(prev => ({...prev, excludeKeywords: e.target.value}))}
+                    placeholder="spam, generic..."
+                    className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
+                    />
+                </div>
+              </div>
+           </div>
         </div>
       </section>
 
       {/* Export Options */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-sm">
-          <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-            <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
-              <i className="fas fa-share-from-square text-blue-500"></i> Export Options
-            </h3>
-          </div>
+      <section className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden">
+        <button onClick={() => setIsExportExpanded(!isExportExpanded)} className={headerBtnClass}>
+          <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
+            <i className="fas fa-share-from-square text-blue-500"></i> Export Options
+          </h3>
+          <i className={getChevronClass(isExportExpanded)}></i>
+        </button>
+
+        <div className={getContainerClass(isExportExpanded)}>
           <div className="p-4 grid grid-cols-3 gap-2">
-          {['Adobe Stock', 'Freepik', 'iStock'].map(plat => {
-            const isSelected = settings.exportOptions.includes(plat);
-            return (
-              <button 
-                key={plat} 
-                onClick={() => toggleExportOption(plat)}
-                className={`flex flex-col items-center justify-center p-3 border rounded-md transition-all group ${
-                  isSelected 
-                    ? 'border-blue-500 bg-blue-50 text-blue-600' 
-                    : 'border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-slate-600'
-                }`}
-              >
-                <span className="text-[9px] font-bold uppercase tracking-tighter text-center leading-none">{plat}</span>
-              </button>
-            );
-          })}
+            {['Adobe Stock', 'Freepik', 'iStock'].map(plat => {
+              const isSelected = settings.exportOptions.includes(plat);
+              return (
+                <button 
+                  key={plat} 
+                  onClick={() => toggleExportOption(plat)}
+                  className={`flex flex-col items-center justify-center p-3 border rounded-md transition-all group ${
+                    isSelected 
+                      ? 'border-blue-500 bg-blue-50 text-blue-600' 
+                      : 'border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-slate-600'
+                  }`}
+                >
+                  <span className="text-[9px] font-bold uppercase tracking-tighter text-center leading-none">{plat}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Model Selection */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-sm">
-          <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-            <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
-              <i className="fas fa-robot text-blue-500"></i> Model Selection
-            </h3>
-          </div>
+      <section className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden">
+        <button onClick={() => setIsModelExpanded(!isModelExpanded)} className={headerBtnClass}>
+          <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
+            <i className="fas fa-robot text-blue-500"></i> Model Selection
+          </h3>
+          <i className={getChevronClass(isModelExpanded)}></i>
+        </button>
+
+        <div className={getContainerClass(isModelExpanded)}>
           <div className="p-4 space-y-3">
             {availableModels.length > 0 ? (
               <select 
@@ -194,15 +217,19 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               </div>
             )}
           </div>
-      </div>
+        </div>
+      </section>
 
       {/* Theme & Style */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-sm">
-          <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-            <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
-              <i className="fas fa-palette text-blue-500"></i> Theme & Style
-            </h3>
-          </div>
+      <section className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden">
+        <button onClick={() => setIsThemeExpanded(!isThemeExpanded)} className={headerBtnClass}>
+          <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
+            <i className="fas fa-palette text-blue-500"></i> Theme & Style
+          </h3>
+          <i className={getChevronClass(isThemeExpanded)}></i>
+        </button>
+
+        <div className={getContainerClass(isThemeExpanded)}>
           <div className="p-4 space-y-3">
             <input 
                 type="text"
@@ -213,15 +240,19 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               />
             <p className="text-[10px] text-slate-400">Add style tags to append to your prompt.</p>
           </div>
-      </div>
+        </div>
+      </section>
 
       {/* Custom Prompt */}
-      <div className="bg-white border border-slate-200 rounded-lg shadow-sm">
-          <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-            <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
-              <i className="fas fa-wand-magic-sparkles text-blue-500"></i> Custom Prompt
-            </h3>
-          </div>
+      <section className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden">
+        <button onClick={() => setIsPromptExpanded(!isPromptExpanded)} className={headerBtnClass}>
+          <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
+            <i className="fas fa-wand-magic-sparkles text-blue-500"></i> Custom Prompt
+          </h3>
+          <i className={getChevronClass(isPromptExpanded)}></i>
+        </button>
+
+        <div className={getContainerClass(isPromptExpanded)}>
           <div className="p-4">
             <textarea 
                 placeholder="e.g. 'Use travel concepts, focus on blue tones...'"
@@ -231,13 +262,14 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               />
             <p className="text-[10px] text-slate-400 mt-2">Add specific instructions for the AI to follow.</p>
           </div>
-      </div>
+        </div>
+      </section>
 
       {/* API Keys */}
-      <section className="border border-slate-200 rounded-lg overflow-hidden shadow-sm bg-white mb-8">
+      <section className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden mb-8">
         <button 
           onClick={() => setIsApiKeysExpanded(!isApiKeysExpanded)}
-          className="w-full flex items-center justify-between p-4 bg-slate-50/50 hover:bg-slate-50 transition-colors"
+          className={headerBtnClass}
         >
           <span className="font-semibold text-slate-700 flex items-center gap-2 text-sm">
             <i className="fas fa-key text-blue-500"></i> API Keys
@@ -246,12 +278,12 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
             <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
               {Object.values(settings.apiKeys).filter(v => v).length}/3
             </span>
-            <i className={`fas fa-chevron-up transition-transform duration-300 ${!isApiKeysExpanded ? 'rotate-180' : ''}`}></i>
+            <i className={getChevronClass(isApiKeysExpanded)}></i>
           </div>
         </button>
         
-        <div className={`transition-height overflow-hidden ${isApiKeysExpanded ? 'max-h-[800px] opacity-100' : 'max-h-0 opacity-0'}`}>
-          <div className="p-5 space-y-5 bg-white border-t border-slate-200">
+        <div className={getContainerClass(isApiKeysExpanded)}>
+          <div className="p-5 space-y-5 bg-white">
             <div className="space-y-4">
               {['grok', 'gemini', 'openai'].map((key) => (
                 <div key={key} className="space-y-1.5">
