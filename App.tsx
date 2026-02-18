@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import Papa from 'papaparse';
 import { ProcessingStatus } from './types';
@@ -94,7 +93,7 @@ const App: React.FC = () => {
       <main className="max-w-[1400px] mx-auto px-6 space-y-6 flex-1 w-full">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold flex items-center gap-2">
-            Generate <span className="bg-blue-600 text-white px-3 py-1 rounded-md text-2xl">Metadata</span> Like A Pro
+            DiYu <span className="bg-blue-600 text-white px-3 py-1 rounded-md text-2xl">Metadata</span> Generator
           </h1>
         </div>
 
@@ -117,13 +116,22 @@ const App: React.FC = () => {
                         checked={images.length > 0 && selectedCount === images.length}
                         onChange={toggleSelectAll}
                         disabled={images.length === 0}
-                        className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="w-5 h-5 rounded border-slate-300 accent-blue-400 focus:ring-blue-300 cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
                       />
                       <h4 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
                         <i className="fas fa-images text-blue-500"></i> Uploaded Files
                       </h4>
                    </div>
                   <div className="flex items-center gap-3">
+                    {images.length > 0 && (
+                      <button 
+                        onClick={() => handleProcessStart(false)}
+                        disabled={isProcessing}
+                        className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                      >
+                        <i className="fas fa-bolt text-[9px]"></i> Process All
+                      </button>
+                    )}
                     <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase">{images.length} file(s)</span>
                   </div>
                 </div>
@@ -136,24 +144,38 @@ const App: React.FC = () => {
                       </div>
                       
                       <div className="flex flex-1 items-center gap-2 w-full md:w-auto">
-                         <input 
-                           type="text" 
-                           placeholder="Apply Theme..." 
-                           value={batchTheme}
-                           onChange={(e) => setBatchTheme(e.target.value)}
-                           className="flex-1 px-2 py-1.5 rounded border border-blue-200 text-xs focus:border-blue-400 outline-none"
-                         />
-                         <input 
-                           type="text" 
-                           placeholder="Add Keywords..." 
-                           value={batchKeywords}
-                           onChange={(e) => setBatchKeywords(e.target.value)}
-                           className="flex-1 px-2 py-1.5 rounded border border-blue-200 text-xs focus:border-blue-400 outline-none"
-                         />
+                         {/* Batch Theme Input */}
+                         <div className="relative flex-1 group">
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i className="fas fa-palette text-slate-400 group-focus-within:text-blue-500 transition-colors text-xs"></i>
+                            </div>
+                            <input 
+                              type="text" 
+                              placeholder="Apply Theme..." 
+                              value={batchTheme}
+                              onChange={(e) => setBatchTheme(e.target.value)}
+                              className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-bold text-slate-700 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all shadow-sm"
+                            />
+                         </div>
+
+                         {/* Batch Keywords Input */}
+                         <div className="relative flex-1 group">
+                            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i className="fas fa-tags text-slate-400 group-focus-within:text-blue-500 transition-colors text-xs"></i>
+                            </div>
+                            <input 
+                              type="text" 
+                              placeholder="Add Keywords..." 
+                              value={batchKeywords}
+                              onChange={(e) => setBatchKeywords(e.target.value)}
+                              className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-bold text-slate-700 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all shadow-sm"
+                            />
+                         </div>
+
                          <button 
                            onClick={applyBatchUpdates}
                            disabled={!batchTheme && !batchKeywords}
-                           className="px-3 py-1.5 bg-blue-600 text-white rounded text-xs font-bold uppercase hover:bg-blue-700 disabled:opacity-50"
+                           className="px-4 py-2 bg-blue-600 text-white rounded-md text-xs font-bold uppercase tracking-wider hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all active:scale-95"
                          >
                            Apply
                          </button>
@@ -162,13 +184,13 @@ const App: React.FC = () => {
                       <div className="flex items-center gap-2">
                          <button 
                             onClick={() => handleProcessStart(true)}
-                            className="px-3 py-1.5 bg-emerald-500 text-white rounded text-xs font-bold uppercase hover:bg-emerald-600 flex items-center gap-1"
+                            className="px-3 py-2 bg-emerald-500 text-white rounded-md text-xs font-bold uppercase tracking-wider hover:bg-emerald-600 flex items-center gap-2 shadow-sm transition-all active:scale-95"
                           >
-                           <i className="fas fa-play"></i> Process
+                           <i className="fas fa-play text-[10px]"></i> Process
                          </button>
                          <button 
                             onClick={deleteSelected}
-                            className="px-3 py-1.5 bg-red-100 text-red-600 rounded text-xs font-bold uppercase hover:bg-red-200"
+                            className="px-3 py-2 bg-white border border-red-200 text-red-500 rounded-md text-xs font-bold uppercase hover:bg-red-50 hover:text-red-600 shadow-sm transition-all active:scale-95"
                           >
                            <i className="fas fa-trash"></i>
                          </button>
@@ -184,28 +206,28 @@ const App: React.FC = () => {
                     </div>
                   ) : (
                     images.map(img => (
-                      <div key={img.id} className={`flex items-center gap-3 p-2 border rounded-md group transition-colors ${img.isSelected ? 'bg-blue-50 border-blue-200' : 'bg-slate-50/50 border-slate-100 hover:border-blue-200'}`}>
+                      <div key={img.id} className={`flex items-center gap-3 p-3 border rounded-md group transition-all ${img.isSelected ? 'bg-blue-50/50 border-blue-200 shadow-sm' : 'bg-white border-slate-100 hover:border-blue-200 hover:shadow-sm'}`}>
                         <input 
                            type="checkbox"
                            checked={!!img.isSelected}
                            onChange={() => toggleSelection(img.id)}
-                           className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                           className="w-5 h-5 rounded border-slate-300 accent-blue-400 focus:ring-blue-300 cursor-pointer transition-transform active:scale-90"
                         />
-                        <img src={img.previewUrl} className="w-10 h-10 object-cover rounded bg-white shadow-sm" />
+                        <img src={img.previewUrl} className="w-10 h-10 object-cover rounded bg-slate-100 shadow-sm border border-slate-200" />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-bold text-slate-700 truncate">{img.file.name}</p>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 mt-0.5">
                             <p className="text-[10px] font-medium text-slate-400 uppercase tracking-tighter">{img.sizeFormatted}</p>
                             {/* Badges for custom overrides */}
-                            {img.customTheme && <span className="text-[9px] bg-purple-100 text-purple-600 px-1 rounded font-bold">Theme</span>}
-                            {img.customIncludeKeywords && <span className="text-[9px] bg-orange-100 text-orange-600 px-1 rounded font-bold">Kwds</span>}
+                            {img.customTheme && <span className="text-[9px] bg-purple-100 text-purple-600 px-1.5 py-0.5 rounded font-bold uppercase tracking-tighter">Theme</span>}
+                            {img.customIncludeKeywords && <span className="text-[9px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-bold uppercase tracking-tighter">Kwds</span>}
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                           {img.status === ProcessingStatus.DONE && <i className="fas fa-check-circle text-emerald-500"></i>}
-                           {img.status === ProcessingStatus.ERROR && <i className="fas fa-exclamation-circle text-red-500"></i>}
-                           {img.status === ProcessingStatus.PROCESSING && <i className="fas fa-circle-notch animate-spin text-blue-500"></i>}
-                           <button onClick={() => removeImage(img.id)} className="text-slate-300 hover:text-red-500 p-2">
+                        <div className="flex items-center gap-3">
+                           {img.status === ProcessingStatus.DONE && <i className="fas fa-check-circle text-emerald-500 text-sm"></i>}
+                           {img.status === ProcessingStatus.ERROR && <i className="fas fa-exclamation-circle text-red-500 text-sm"></i>}
+                           {img.status === ProcessingStatus.PROCESSING && <i className="fas fa-circle-notch animate-spin text-blue-500 text-sm"></i>}
+                           <button onClick={() => removeImage(img.id)} className="text-slate-300 hover:text-red-500 p-1.5 rounded-full hover:bg-red-50 transition-colors">
                              <i className="fas fa-times text-xs"></i>
                            </button>
                         </div>
@@ -233,7 +255,7 @@ const App: React.FC = () => {
                  <button 
                   onClick={handleExportCSV}
                   disabled={!images.some(img => img.status === ProcessingStatus.DONE)}
-                  className="w-full py-3 bg-white border border-slate-300 text-slate-600 rounded-md font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-blue-600 transition-colors disabled:opacity-50"
+                  className="w-full py-3 bg-white border border-slate-300 text-slate-600 rounded-md font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-blue-600 hover:border-blue-400 transition-all disabled:opacity-50 shadow-sm"
                 >
                   <i className="fas fa-file-csv"></i> Export CSV
                 </button>

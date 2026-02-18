@@ -134,7 +134,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     value={settings.includeKeywords}
                     onChange={(e) => setSettings(prev => ({...prev, includeKeywords: e.target.value}))}
                     placeholder="technology, AI..."
-                    className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
+                    className="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
                     />
                 </div>
               </div>
@@ -150,7 +150,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     value={settings.excludeKeywords}
                     onChange={(e) => setSettings(prev => ({...prev, excludeKeywords: e.target.value}))}
                     placeholder="spam, generic..."
-                    className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
+                    className="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
                     />
                 </div>
               </div>
@@ -231,13 +231,18 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
         <div className={getContainerClass(isThemeExpanded)}>
           <div className="p-4 space-y-3">
-            <input 
-                type="text"
-                placeholder="e.g. Cinematic, Minimalist, Corporate..."
-                value={settings.theme}
-                onChange={(e) => setSettings(prev => ({...prev, theme: e.target.value}))}
-                className="w-full p-2.5 bg-white border border-slate-200 rounded-md text-xs outline-none focus:border-blue-500 font-bold text-slate-700 shadow-sm transition-colors"
-              />
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <i className="fas fa-palette text-slate-400 group-focus-within:text-blue-500 transition-colors"></i>
+              </div>
+              <input 
+                  type="text"
+                  placeholder="e.g. Cinematic, Minimalist..."
+                  value={settings.theme}
+                  onChange={(e) => setSettings(prev => ({...prev, theme: e.target.value}))}
+                  className="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-md text-xs outline-none focus:border-blue-500 font-bold text-slate-700 shadow-sm transition-all focus:ring-1 focus:ring-blue-500 placeholder:font-normal placeholder:text-slate-400"
+                />
+            </div>
             <p className="text-[10px] text-slate-400">Add style tags to append to your prompt.</p>
           </div>
         </div>
@@ -258,7 +263,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 placeholder="e.g. 'Use travel concepts, focus on blue tones...'"
                 value={settings.customPrompt}
                 onChange={(e) => setSettings(prev => ({...prev, customPrompt: e.target.value}))}
-                className="w-full p-2.5 bg-white border border-slate-200 rounded-md text-xs h-24 outline-none focus:border-blue-500 resize-none text-slate-600"
+                className="w-full p-2.5 bg-white border border-slate-200 rounded-md text-xs h-24 outline-none focus:border-blue-500 resize-none text-slate-600 focus:ring-1 focus:ring-blue-500 transition-all shadow-sm"
               />
             <p className="text-[10px] text-slate-400 mt-2">Add specific instructions for the AI to follow.</p>
           </div>
