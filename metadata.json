@@ -1,0 +1,7 @@
+{
+  "name": "Privacy-First AI Metadata Generator",
+  "description": "A client-side tool that uses Gemini AI to generate SEO-optimized titles, descriptions, and keywords for your images without ever uploading them to a server.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
