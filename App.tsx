@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import Papa from 'papaparse';
 import { ProcessingStatus } from './types';
 import { useSettings } from './hooks/useSettings';
@@ -31,10 +31,12 @@ const App: React.FC = () => {
   const [batchKeywords, setBatchKeywords] = useState('');
 
   // Derive available models based on API Keys
-  const availableModels = allModels.filter(model => {
-    const key = settings.apiKeys[model.provider as keyof typeof settings.apiKeys];
-    return key && key.length > 0;
-  });
+  const availableModels = useMemo(() => {
+    return allModels.filter(model => {
+      const key = settings.apiKeys[model.provider as keyof typeof settings.apiKeys];
+      return key && key.length > 0;
+    });
+  }, [settings.apiKeys]);
 
   // Auto-select valid model
   useEffect(() => {
@@ -44,7 +46,7 @@ const App: React.FC = () => {
         setSettings(prev => ({ ...prev, selectedModel: availableModels[0].id }));
       }
     }
-  }, [settings.apiKeys, availableModels, settings.selectedModel, setSettings]);
+  }, [availableModels, settings.selectedModel, setSettings]);
 
   // Handler for Start Processing
   const handleProcessStart = async (onlySelected: boolean = false) => {
