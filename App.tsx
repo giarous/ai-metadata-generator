@@ -1,10 +1,12 @@
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Papa from 'papaparse';
 import { ProcessingStatus } from './types';
 import { useSettings } from './hooks/useSettings';
 import { useMetadataProcessor, allModels } from './hooks/useMetadataProcessor';
 import { SettingsDrawer } from './components/SettingsDrawer';
+import { ImageList } from './components/ImageList';
+import { UploadZone } from './components/UploadZone';
 
 const App: React.FC = () => {
   // Use Custom Hooks
@@ -14,7 +16,6 @@ const App: React.FC = () => {
     isProcessing, 
     selectedCount,
     handleFiles, 
-    clearAllImages, 
     removeImage, 
     processQueue, 
     addKeyword, 
@@ -27,14 +28,8 @@ const App: React.FC = () => {
   } = useMetadataProcessor();
 
   // Local UI State
-  const [editingKeyword, setEditingKeyword] = useState<{ imgId: string, index: number, value: string } | null>(null);
-  const [newKeywordInputs, setNewKeywordInputs] = useState<{ [key: string]: string }>({});
-  
-  // Batch Edit Inputs
   const [batchTheme, setBatchTheme] = useState('');
   const [batchKeywords, setBatchKeywords] = useState('');
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Derive available models based on API Keys
   const availableModels = allModels.filter(model => {
@@ -59,15 +54,6 @@ const App: React.FC = () => {
       return;
     }
     await processQueue(settings, onlySelected);
-  };
-
-  // Handler for adding keyword from UI input
-  const handleAddKeyword = (imgId: string) => {
-    const value = newKeywordInputs[imgId];
-    if (value) {
-      addKeyword(imgId, value);
-      setNewKeywordInputs(prev => ({ ...prev, [imgId]: '' }));
-    }
   };
 
   const applyBatchUpdates = () => {
@@ -120,21 +106,8 @@ const App: React.FC = () => {
         <div className="flex flex-col lg:flex-row gap-6">
           <div className="flex-1 space-y-6">
             <div className="grid md:grid-cols-2 gap-6">
-              <div 
-                onClick={() => fileInputRef.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => { e.preventDefault(); handleFiles(e.dataTransfer.files); }}
-                className="border-2 border-dashed border-blue-400 rounded-lg p-12 flex flex-col items-center justify-center gap-6 cursor-pointer hover:bg-blue-50/30 transition-all group bg-white"
-              >
-                <i className="fas fa-plus text-blue-500 text-3xl group-hover:scale-125 transition-transform"></i>
-                <div className="text-center space-y-1">
-                  <p className="text-slate-500">Drop or</p>
-                  <button className="bg-blue-600 text-white px-6 py-2 rounded-md font-semibold flex items-center gap-2">
-                    <i className="fas fa-folder-open"></i> Choose more files
-                  </button>
-                </div>
-                <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*" onChange={(e) => e.target.files && handleFiles(e.target.files)} />
-              </div>
+              
+              <UploadZone onFilesSelected={handleFiles} />
 
               <div className="border border-slate-200 rounded-lg bg-white shadow-sm flex flex-col relative overflow-hidden">
                 <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
@@ -277,93 +250,14 @@ const App: React.FC = () => {
 
         </div>
 
-        {/* Results Area */}
-        {images.some(img => img.status === ProcessingStatus.DONE) && (
-           <div className="space-y-6 pt-10 pb-20">
-             <h3 className="text-2xl font-black text-slate-800 flex items-center gap-3">
-               <span className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm">3</span>
-               Generated Metadata Results
-             </h3>
-             <div className="grid gap-6">
-                {images.filter(img => img.status === ProcessingStatus.DONE).map(img => (
-                  <div key={img.id} className="bg-white border border-slate-200 rounded-lg p-6 flex flex-col md:flex-row gap-6 shadow-soft group hover:border-blue-300 transition-all">
-                    <div className="w-full md:w-64 h-48 bg-slate-50 rounded-lg overflow-hidden border border-slate-100 flex items-center justify-center relative shrink-0">
-                       <img src={img.previewUrl} className="max-h-full max-w-full object-contain" />
-                    </div>
-                    <div className="flex-1 space-y-6">
-                       <div className="space-y-1.5">
-                         <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Optimized Title</label>
-                         <p className="font-bold text-slate-800 leading-tight">{img.metadata?.title}</p>
-                       </div>
-                       
-                       <div className="space-y-2">
-                         <div className="flex justify-between items-center">
-                           <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Keywords Management ({img.metadata?.keywords.length})</label>
-                           <button onClick={() => navigator.clipboard.writeText(img.metadata?.keywords.join(', ') || '')} className="text-[10px] font-bold text-blue-500 uppercase tracking-widest hover:underline">Copy All</button>
-                         </div>
-                         
-                         <div className="flex flex-wrap gap-2">
-                           {img.metadata?.keywords.map((kw, idx) => (
-                             <div key={idx} className="relative group/tag">
-                               {editingKeyword?.imgId === img.id && editingKeyword?.index === idx ? (
-                                 <input
-                                   autoFocus
-                                   type="text"
-                                   className="px-2 py-1 bg-white border border-blue-400 rounded text-[10px] font-bold text-blue-600 w-24 outline-none"
-                                   value={editingKeyword.value}
-                                   onChange={(e) => setEditingKeyword({ ...editingKeyword, value: e.target.value })}
-                                   onBlur={() => {
-                                      updateKeyword(img.id, idx, editingKeyword.value);
-                                      setEditingKeyword(null);
-                                   }}
-                                   onKeyDown={(e) => {
-                                      if (e.key === 'Enter') {
-                                        updateKeyword(img.id, idx, editingKeyword.value);
-                                        setEditingKeyword(null);
-                                      }
-                                   }}
-                                 />
-                               ) : (
-                                 <span 
-                                   onClick={() => setEditingKeyword({ imgId: img.id, index: idx, value: kw })}
-                                   className="pl-2.5 pr-8 py-1 bg-slate-50 border border-slate-100 rounded text-[10px] font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-100 transition-all cursor-pointer flex items-center"
-                                 >
-                                   {kw}
-                                   <button 
-                                     onClick={(e) => { e.stopPropagation(); deleteKeyword(img.id, idx); }}
-                                     className="absolute right-2 text-slate-300 hover:text-red-500 transition-colors"
-                                   >
-                                     <i className="fas fa-times text-[8px]"></i>
-                                   </button>
-                                 </span>
-                               )}
-                             </div>
-                           ))}
-                           
-                           {/* Add New Tag Input */}
-                           <div className="flex items-center gap-1">
-                             <input
-                               type="text"
-                               placeholder="+ Add tag"
-                               className="px-2.5 py-1 border border-dashed border-slate-200 rounded text-[10px] font-bold text-slate-400 focus:border-blue-300 focus:text-slate-600 outline-none w-20"
-                               value={newKeywordInputs[img.id] || ''}
-                               onChange={(e) => setNewKeywordInputs({ ...newKeywordInputs, [img.id]: e.target.value })}
-                               onKeyDown={(e) => e.key === 'Enter' && handleAddKeyword(img.id)}
-                             />
-                             {newKeywordInputs[img.id] && (
-                               <button onClick={() => handleAddKeyword(img.id)} className="text-blue-500 hover:text-blue-600">
-                                 <i className="fas fa-plus-circle text-xs"></i>
-                               </button>
-                             )}
-                           </div>
-                         </div>
-                       </div>
-                    </div>
-                  </div>
-                ))}
-             </div>
-           </div>
-        )}
+        {/* Results Area (Extracted) */}
+        <ImageList 
+          images={images}
+          onUpdateKeyword={updateKeyword}
+          onAddKeyword={addKeyword}
+          onDeleteKeyword={deleteKeyword}
+        />
+        
       </main>
 
       <footer className="w-full bg-white py-12 border-t border-slate-100 mt-12">
