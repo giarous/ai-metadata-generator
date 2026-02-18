@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, Type, GenerateContentResponse } from "@google/genai";
 import { ImageMetadata, AppSettings } from "../types";
 
@@ -9,7 +8,12 @@ export const generateMetadata = async (
 ): Promise<ImageMetadata> => {
   
   // Prioritize the user's custom key, otherwise fallback to system key.
-  const apiKey = settings.apiKeys.gemini || process.env.API_KEY;
+  // Safe access to process.env for browser environments
+  const systemKey = (typeof process !== 'undefined' && process.env && process.env.API_KEY) 
+    ? process.env.API_KEY 
+    : undefined;
+
+  const apiKey = settings.apiKeys.gemini || systemKey;
 
   if (!apiKey) {
     throw new Error("No Gemini API Key provided. Please add one in the settings.");

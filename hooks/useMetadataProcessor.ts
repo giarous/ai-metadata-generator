@@ -1,4 +1,3 @@
-
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { ImageFile, ProcessingStatus, AppSettings, ImageMetadata } from '../types';
 import { generateMetadata } from '../services/geminiService';
@@ -154,13 +153,17 @@ export const useMetadataProcessor = () => {
               ? (settings.includeKeywords ? `${settings.includeKeywords}, ${img.customIncludeKeywords}` : img.customIncludeKeywords) 
               : settings.includeKeywords
           };
+          
+          // resizeImage returns a JPEG, so we must pass 'image/jpeg' to the APIs regardless of original file type
+          // unless the API service handles conversion internally, but for safety with Gemini we send correct mime
+          const mimeTypeForAI = 'image/jpeg';
 
           if (modelInfo?.provider === 'openai') {
-            metadata = await generateMetadataOpenAI(img.base64, img.file.type, effectiveSettings);
+            metadata = await generateMetadataOpenAI(img.base64, mimeTypeForAI, effectiveSettings);
           } else if (modelInfo?.provider === 'grok') {
-            metadata = await generateMetadataGrok(img.base64, img.file.type, effectiveSettings);
+            metadata = await generateMetadataGrok(img.base64, mimeTypeForAI, effectiveSettings);
           } else {
-            metadata = await generateMetadata(img.base64, img.file.type, effectiveSettings);
+            metadata = await generateMetadata(img.base64, mimeTypeForAI, effectiveSettings);
           }
           
           if (img.previewUrl && img.previewUrl.startsWith('blob:')) {
