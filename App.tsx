@@ -1,102 +1,38 @@
 
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Papa from 'papaparse';
-import { ImageFile, ProcessingStatus, AppSettings, ImageMetadata } from './types';
-import { generateMetadata } from './services/geminiService';
-import { generateMetadataOpenAI } from './services/openaiService';
-import { generateMetadataGrok } from './services/grokService';
-import { fileToBase64, resizeImage } from './utils/fileUtils';
+import { ProcessingStatus } from './types';
+import { useSettings } from './hooks/useSettings';
+import { useMetadataProcessor, allModels } from './hooks/useMetadataProcessor';
 
 const App: React.FC = () => {
-  const [images, setImages] = useState<ImageFile[]>([]);
-  
-  // Initialize settings from localStorage if available
-  const [settings, setSettings] = useState<AppSettings>(() => {
-    const defaultSettings: AppSettings = {
-      titleLength: 150,
-      descriptionLength: 150,
-      keywordCount: 45,
-      keywordFormat: 'single',
-      includeKeywords: '',
-      excludeKeywords: '',
-      theme: '',
-      selectedModel: 'gemini-3-flash-preview',
-      customPrompt: '',
-      exportOptions: ['Adobe Stock'],
-      apiKeys: { gemini: '', openai: '', grok: '' }
-    };
+  // Use Custom Hooks
+  const { settings, setSettings, toggleExportOption } = useSettings();
+  const { 
+    images, 
+    isProcessing, 
+    handleFiles, 
+    clearAllImages, 
+    removeImage, 
+    processQueue, 
+    addKeyword, 
+    updateKeyword, 
+    deleteKeyword 
+  } = useMetadataProcessor();
 
-    try {
-      const saved = localStorage.getItem('metadatagen_settings_v1');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        // Merge parsed settings with defaults to ensure all fields exist (deep merge for apiKeys)
-        return {
-          ...defaultSettings,
-          ...parsed,
-          apiKeys: {
-            ...defaultSettings.apiKeys,
-            ...(parsed.apiKeys || {})
-          }
-        };
-      }
-    } catch (error) {
-      console.error('Error loading settings from localStorage:', error);
-    }
-    return defaultSettings;
-  });
-
-  // Save settings to localStorage whenever they change
-  useEffect(() => {
-    localStorage.setItem('metadatagen_settings_v1', JSON.stringify(settings));
-  }, [settings]);
-
-  // Track images ref for cleanup on unmount
-  const imagesRef = useRef<ImageFile[]>([]);
-  useEffect(() => {
-    imagesRef.current = images;
-  }, [images]);
-
-  // Cleanup object URLs on unmount to prevent memory leaks
-  useEffect(() => {
-    return () => {
-      imagesRef.current.forEach(img => {
-        if (img.previewUrl && img.previewUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(img.previewUrl);
-        }
-      });
-    };
-  }, []);
-
+  // Local UI State
   const [isSettingsExpanded, setIsSettingsExpanded] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [editingKeyword, setEditingKeyword] = useState<{ imgId: string, index: number, value: string } | null>(null);
   const [newKeywordInputs, setNewKeywordInputs] = useState<{ [key: string]: string }>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const formatSize = (bytes: number) => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-
-  // Define available models and their providers
-  const allModels = [
-    { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash (Fast)', provider: 'gemini' },
-    { id: 'gemini-3-pro-preview', name: 'Gemini 3 Pro (Detailed)', provider: 'gemini' },
-    { id: 'gpt-4o', name: 'OpenAI GPT-4o', provider: 'openai' },
-    { id: 'grok-beta', name: 'Grok Beta', provider: 'grok' }
-  ];
-
-  // Filter models based on entered API keys
+  // Derive available models based on API Keys
   const availableModels = allModels.filter(model => {
     const key = settings.apiKeys[model.provider as keyof typeof settings.apiKeys];
     return key && key.length > 0;
   });
 
-  // Auto-select a valid model if the current one becomes unavailable
+  // Auto-select valid model
   useEffect(() => {
     if (availableModels.length > 0) {
       const currentIsValid = availableModels.some(m => m.id === settings.selectedModel);
@@ -104,186 +40,44 @@ const App: React.FC = () => {
         setSettings(prev => ({ ...prev, selectedModel: availableModels[0].id }));
       }
     }
-  }, [settings.apiKeys, availableModels, settings.selectedModel]);
+  }, [settings.apiKeys, availableModels, settings.selectedModel, setSettings]);
 
-  const handleFiles = useCallback(async (files: FileList) => {
-    const newImages: ImageFile[] = await Promise.all(
-      Array.from(files).map(async (file) => {
-        const fullBase64 = await fileToBase64(file);
-        const optimizedBase64 = await resizeImage(fullBase64);
-        
-        return {
-          id: Math.random().toString(36).substr(2, 9),
-          file,
-          previewUrl: URL.createObjectURL(file),
-          base64: optimizedBase64,
-          status: ProcessingStatus.PENDING,
-          sizeFormatted: formatSize(file.size)
-        };
-      })
-    );
-    setImages((prev) => [...prev, ...newImages]);
-  }, []);
-
-  const handleClearAll = () => {
-    images.forEach(img => {
-      if (img.previewUrl && img.previewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(img.previewUrl);
-      }
-    });
-    setImages([]);
-  };
-
-  const processImages = async () => {
-    if (isProcessing) return;
-
+  // Handler for Start Processing
+  const handleProcessStart = async () => {
     if (availableModels.length === 0) {
       alert("Please add an API Key in the settings panel to proceed.");
       setIsSettingsExpanded(true);
       return;
     }
-
-    const pendingImages = images.filter((img) => img.status === ProcessingStatus.PENDING);
-    if (pendingImages.length === 0) return;
-
-    setIsProcessing(true);
-
-    // Parallel processing configuration
-    const MAX_CONCURRENT = 3;
-    let currentIndex = 0;
-
-    // Worker function that picks images from the pending list until exhausted
-    const worker = async () => {
-      while (currentIndex < pendingImages.length) {
-        // Atomic index increment ensures unique assignment
-        const img = pendingImages[currentIndex];
-        currentIndex++;
-
-        // Update status to PROCESSING
-        setImages((prev) =>
-          prev.map((i) => (i.id === img.id ? { ...i, status: ProcessingStatus.PROCESSING } : i))
-        );
-
-        try {
-          let metadata: ImageMetadata;
-          const modelInfo = allModels.find(m => m.id === settings.selectedModel);
-          
-          if (modelInfo?.provider === 'openai') {
-            metadata = await generateMetadataOpenAI(img.base64, img.file.type, settings);
-          } else if (modelInfo?.provider === 'grok') {
-            metadata = await generateMetadataGrok(img.base64, img.file.type, settings);
-          } else {
-            // Default to Gemini
-            metadata = await generateMetadata(img.base64, img.file.type, settings);
-          }
-          
-          // Cleanup blob URL to free memory and switch to base64 preview
-          if (img.previewUrl && img.previewUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(img.previewUrl);
-          }
-
-          setImages((prev) =>
-            prev.map((i) =>
-              i.id === img.id ? { 
-                ...i, 
-                status: ProcessingStatus.DONE, 
-                metadata,
-                // Replace blob URL with Data URI using the optimized base64
-                previewUrl: `data:image/jpeg;base64,${i.base64}` 
-              } : i
-            )
-          );
-        } catch (error: any) {
-          setImages((prev) =>
-            prev.map((i) =>
-              i.id === img.id
-                ? { ...i, status: ProcessingStatus.ERROR, error: error.message || 'Failed to process' }
-                : i
-            )
-          );
-        }
-      }
-    };
-
-    // Instantiate workers
-    const workerPromises = Array.from(
-      { length: Math.min(MAX_CONCURRENT, pendingImages.length) }, 
-      () => worker()
-    );
-
-    // Wait for all workers to complete
-    await Promise.all(workerPromises);
-    setIsProcessing(false);
+    await processQueue(settings);
   };
 
-  const removeImage = (id: string) => {
-    setImages(prev => {
-      const imgToRemove = prev.find(img => img.id === id);
-      if (imgToRemove && imgToRemove.previewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(imgToRemove.previewUrl);
-      }
-      return prev.filter(img => img.id !== id);
-    });
+  // Handler for adding keyword from UI input
+  const handleAddKeyword = (imgId: string) => {
+    const value = newKeywordInputs[imgId];
+    if (value) {
+      addKeyword(imgId, value);
+      setNewKeywordInputs(prev => ({ ...prev, [imgId]: '' }));
+    }
   };
 
-  const deleteKeyword = (imgId: string, kwIndex: number) => {
-    setImages(prev => prev.map(img => {
-      if (img.id === imgId && img.metadata) {
-        return {
-          ...img,
-          metadata: {
-            ...img.metadata,
-            keywords: img.metadata.keywords.filter((_, i) => i !== kwIndex)
-          }
-        };
-      }
-      return img;
-    }));
-  };
-
-  const addKeyword = (imgId: string) => {
-    const value = newKeywordInputs[imgId]?.trim();
-    if (!value) return;
-
-    setImages(prev => prev.map(img => {
-      if (img.id === imgId && img.metadata) {
-        return {
-          ...img,
-          metadata: {
-            ...img.metadata,
-            keywords: [...img.metadata.keywords, value]
-          }
-        };
-      }
-      return img;
-    }));
-    setNewKeywordInputs(prev => ({ ...prev, [imgId]: '' }));
-  };
-
-  const updateKeyword = (imgId: string, index: number, value: string) => {
-    setImages(prev => prev.map(img => {
-      if (img.id === imgId && img.metadata) {
-        const newKeywords = [...img.metadata.keywords];
-        newKeywords[index] = value;
-        return {
-          ...img,
-          metadata: { ...img.metadata, keywords: newKeywords }
-        };
-      }
-      return img;
-    }));
-    setEditingKeyword(null);
-  };
-
-  const toggleExportOption = (option: string) => {
-    setSettings(prev => {
-      const exists = prev.exportOptions.includes(option);
-      if (exists) {
-        return { ...prev, exportOptions: prev.exportOptions.filter(o => o !== option) };
-      } else {
-        return { ...prev, exportOptions: [...prev.exportOptions, option] };
-      }
-    });
+  // CSV Export Logic
+  const handleExportCSV = () => {
+    const data = images
+      .filter(img => img.status === ProcessingStatus.DONE && img.metadata)
+      .map(img => ({
+        Filename: img.file.name,
+        Title: img.metadata?.title,
+        Keywords: img.metadata?.keywords.join(', '),
+        ExportTargets: settings.exportOptions.join('; ')
+      }));
+    const csv = Papa.unparse(data);
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Metagen_Export_${new Date().toLocaleDateString()}.csv`;
+    a.click();
   };
 
   return (
@@ -328,7 +122,7 @@ const App: React.FC = () => {
                   </h4>
                   <div className="flex items-center gap-3">
                     <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase">{images.length} file</span>
-                    <button onClick={handleClearAll} className="bg-red-500 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 hover:bg-red-600">
+                    <button onClick={clearAllImages} className="bg-red-500 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 hover:bg-red-600">
                       <i className="fas fa-trash"></i> Clear All
                     </button>
                   </div>
@@ -492,7 +286,7 @@ const App: React.FC = () => {
             </section>
 
             <button 
-              onClick={processImages}
+              onClick={handleProcessStart}
               disabled={isProcessing || images.length === 0}
               className={`w-full py-5 rounded-lg font-black text-xl uppercase tracking-widest flex items-center justify-center gap-3 shadow-lg transition-all ${
                 isProcessing || images.length === 0 
@@ -534,24 +328,7 @@ const App: React.FC = () => {
               </div>
               <div className="p-4 bg-slate-50 border-t border-slate-100">
                 <button 
-                  onClick={() => {
-                    const data = images
-                      .filter(img => img.status === ProcessingStatus.DONE && img.metadata)
-                      .map(img => ({
-                        Filename: img.file.name,
-                        Title: img.metadata?.title,
-                        Keywords: img.metadata?.keywords.join(', '),
-                        // Add export options context to CSV if needed
-                        ExportTargets: settings.exportOptions.join('; ')
-                      }));
-                    const csv = Papa.unparse(data);
-                    const blob = new Blob([csv], { type: 'text/csv' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `Metagen_Export_${new Date().toLocaleDateString()}.csv`;
-                    a.click();
-                  }}
+                  onClick={handleExportCSV}
                   className="w-full py-3 bg-slate-400 text-white rounded-md font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-slate-500 transition-colors"
                 >
                   <i className="fas fa-file-csv"></i> Export to CSV
@@ -696,8 +473,16 @@ const App: React.FC = () => {
                                    className="px-2 py-1 bg-white border border-blue-400 rounded text-[10px] font-bold text-blue-600 w-24 outline-none"
                                    value={editingKeyword.value}
                                    onChange={(e) => setEditingKeyword({ ...editingKeyword, value: e.target.value })}
-                                   onBlur={() => updateKeyword(img.id, idx, editingKeyword.value)}
-                                   onKeyDown={(e) => e.key === 'Enter' && updateKeyword(img.id, idx, editingKeyword.value)}
+                                   onBlur={() => {
+                                      updateKeyword(img.id, idx, editingKeyword.value);
+                                      setEditingKeyword(null);
+                                   }}
+                                   onKeyDown={(e) => {
+                                      if (e.key === 'Enter') {
+                                        updateKeyword(img.id, idx, editingKeyword.value);
+                                        setEditingKeyword(null);
+                                      }
+                                   }}
                                  />
                                ) : (
                                  <span 
@@ -724,10 +509,10 @@ const App: React.FC = () => {
                                className="px-2.5 py-1 border border-dashed border-slate-200 rounded text-[10px] font-bold text-slate-400 focus:border-blue-300 focus:text-slate-600 outline-none w-20"
                                value={newKeywordInputs[img.id] || ''}
                                onChange={(e) => setNewKeywordInputs({ ...newKeywordInputs, [img.id]: e.target.value })}
-                               onKeyDown={(e) => e.key === 'Enter' && addKeyword(img.id)}
+                               onKeyDown={(e) => e.key === 'Enter' && handleAddKeyword(img.id)}
                              />
                              {newKeywordInputs[img.id] && (
-                               <button onClick={() => addKeyword(img.id)} className="text-blue-500 hover:text-blue-600">
+                               <button onClick={() => handleAddKeyword(img.id)} className="text-blue-500 hover:text-blue-600">
                                  <i className="fas fa-plus-circle text-xs"></i>
                                </button>
                              )}
