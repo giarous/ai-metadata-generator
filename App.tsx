@@ -4,6 +4,7 @@ import Papa from 'papaparse';
 import { ProcessingStatus } from './types';
 import { useSettings } from './hooks/useSettings';
 import { useMetadataProcessor, allModels } from './hooks/useMetadataProcessor';
+import { SettingsDrawer } from './components/SettingsDrawer';
 
 const App: React.FC = () => {
   // Use Custom Hooks
@@ -11,19 +12,28 @@ const App: React.FC = () => {
   const { 
     images, 
     isProcessing, 
+    selectedCount,
     handleFiles, 
     clearAllImages, 
     removeImage, 
     processQueue, 
     addKeyword, 
     updateKeyword, 
-    deleteKeyword 
+    deleteKeyword,
+    toggleSelection,
+    toggleSelectAll,
+    deleteSelected,
+    updateSelectedImages
   } = useMetadataProcessor();
 
   // Local UI State
-  const [isSettingsExpanded, setIsSettingsExpanded] = useState(false);
   const [editingKeyword, setEditingKeyword] = useState<{ imgId: string, index: number, value: string } | null>(null);
   const [newKeywordInputs, setNewKeywordInputs] = useState<{ [key: string]: string }>({});
+  
+  // Batch Edit Inputs
+  const [batchTheme, setBatchTheme] = useState('');
+  const [batchKeywords, setBatchKeywords] = useState('');
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Derive available models based on API Keys
@@ -43,13 +53,12 @@ const App: React.FC = () => {
   }, [settings.apiKeys, availableModels, settings.selectedModel, setSettings]);
 
   // Handler for Start Processing
-  const handleProcessStart = async () => {
+  const handleProcessStart = async (onlySelected: boolean = false) => {
     if (availableModels.length === 0) {
       alert("Please add an API Key in the settings panel to proceed.");
-      setIsSettingsExpanded(true);
       return;
     }
-    await processQueue(settings);
+    await processQueue(settings, onlySelected);
   };
 
   // Handler for adding keyword from UI input
@@ -58,6 +67,18 @@ const App: React.FC = () => {
     if (value) {
       addKeyword(imgId, value);
       setNewKeywordInputs(prev => ({ ...prev, [imgId]: '' }));
+    }
+  };
+
+  const applyBatchUpdates = () => {
+    const updates: any = {};
+    if (batchTheme) updates.customTheme = batchTheme;
+    if (batchKeywords) updates.customIncludeKeywords = batchKeywords;
+    
+    if (Object.keys(updates).length > 0) {
+        updateSelectedImages(updates);
+        setBatchTheme('');
+        setBatchKeywords('');
     }
   };
 
@@ -115,18 +136,73 @@ const App: React.FC = () => {
                 <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*" onChange={(e) => e.target.files && handleFiles(e.target.files)} />
               </div>
 
-              <div className="border border-slate-200 rounded-lg bg-white shadow-sm flex flex-col">
+              <div className="border border-slate-200 rounded-lg bg-white shadow-sm flex flex-col relative overflow-hidden">
                 <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                  <h4 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
-                    <i className="fas fa-images text-blue-500"></i> Uploaded Files
-                  </h4>
+                   <div className="flex items-center gap-3">
+                      <input 
+                        type="checkbox" 
+                        checked={images.length > 0 && selectedCount === images.length}
+                        onChange={toggleSelectAll}
+                        disabled={images.length === 0}
+                        className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                      />
+                      <h4 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
+                        <i className="fas fa-images text-blue-500"></i> Uploaded Files
+                      </h4>
+                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase">{images.length} file</span>
-                    <button onClick={clearAllImages} className="bg-red-500 text-white px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 hover:bg-red-600">
-                      <i className="fas fa-trash"></i> Clear All
-                    </button>
+                    <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase">{images.length} file(s)</span>
                   </div>
                 </div>
+
+                {/* Bulk Action Bar - Appears when items selected */}
+                {selectedCount > 0 && (
+                   <div className="bg-blue-50 border-b border-blue-100 p-3 flex flex-col md:flex-row gap-3 items-center justify-between animate-in slide-in-from-top-2">
+                      <div className="flex items-center gap-2 text-blue-700 font-bold text-xs uppercase tracking-wide">
+                        <i className="fas fa-check-square"></i> {selectedCount} Selected
+                      </div>
+                      
+                      <div className="flex flex-1 items-center gap-2 w-full md:w-auto">
+                         <input 
+                           type="text" 
+                           placeholder="Apply Theme..." 
+                           value={batchTheme}
+                           onChange={(e) => setBatchTheme(e.target.value)}
+                           className="flex-1 px-2 py-1.5 rounded border border-blue-200 text-xs focus:border-blue-400 outline-none"
+                         />
+                         <input 
+                           type="text" 
+                           placeholder="Add Keywords..." 
+                           value={batchKeywords}
+                           onChange={(e) => setBatchKeywords(e.target.value)}
+                           className="flex-1 px-2 py-1.5 rounded border border-blue-200 text-xs focus:border-blue-400 outline-none"
+                         />
+                         <button 
+                           onClick={applyBatchUpdates}
+                           disabled={!batchTheme && !batchKeywords}
+                           className="px-3 py-1.5 bg-blue-600 text-white rounded text-xs font-bold uppercase hover:bg-blue-700 disabled:opacity-50"
+                         >
+                           Apply
+                         </button>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                         <button 
+                            onClick={() => handleProcessStart(true)}
+                            className="px-3 py-1.5 bg-emerald-500 text-white rounded text-xs font-bold uppercase hover:bg-emerald-600 flex items-center gap-1"
+                          >
+                           <i className="fas fa-play"></i> Process
+                         </button>
+                         <button 
+                            onClick={deleteSelected}
+                            className="px-3 py-1.5 bg-red-100 text-red-600 rounded text-xs font-bold uppercase hover:bg-red-200"
+                          >
+                           <i className="fas fa-trash"></i>
+                         </button>
+                      </div>
+                   </div>
+                )}
+
                 <div className="flex-1 max-h-[280px] overflow-y-auto p-2 space-y-2">
                   {images.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-slate-300 py-10">
@@ -135,15 +211,31 @@ const App: React.FC = () => {
                     </div>
                   ) : (
                     images.map(img => (
-                      <div key={img.id} className="flex items-center gap-3 p-2 bg-slate-50/50 border border-slate-100 rounded-md group hover:border-blue-200 transition-colors">
+                      <div key={img.id} className={`flex items-center gap-3 p-2 border rounded-md group transition-colors ${img.isSelected ? 'bg-blue-50 border-blue-200' : 'bg-slate-50/50 border-slate-100 hover:border-blue-200'}`}>
+                        <input 
+                           type="checkbox"
+                           checked={!!img.isSelected}
+                           onChange={() => toggleSelection(img.id)}
+                           className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        />
                         <img src={img.previewUrl} className="w-10 h-10 object-cover rounded bg-white shadow-sm" />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-bold text-slate-700 truncate">{img.file.name}</p>
-                          <p className="text-[10px] font-medium text-slate-400 uppercase tracking-tighter">{img.sizeFormatted}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="text-[10px] font-medium text-slate-400 uppercase tracking-tighter">{img.sizeFormatted}</p>
+                            {/* Badges for custom overrides */}
+                            {img.customTheme && <span className="text-[9px] bg-purple-100 text-purple-600 px-1 rounded font-bold">Theme</span>}
+                            {img.customIncludeKeywords && <span className="text-[9px] bg-orange-100 text-orange-600 px-1 rounded font-bold">Kwds</span>}
+                          </div>
                         </div>
-                        <button onClick={() => removeImage(img.id)} className="text-slate-300 hover:text-red-500 p-2">
-                          <i className="fas fa-times text-xs"></i>
-                        </button>
+                        <div className="flex items-center gap-2">
+                           {img.status === ProcessingStatus.DONE && <i className="fas fa-check-circle text-emerald-500"></i>}
+                           {img.status === ProcessingStatus.ERROR && <i className="fas fa-exclamation-circle text-red-500"></i>}
+                           {img.status === ProcessingStatus.PROCESSING && <i className="fas fa-circle-notch animate-spin text-blue-500"></i>}
+                           <button onClick={() => removeImage(img.id)} className="text-slate-300 hover:text-red-500 p-2">
+                             <i className="fas fa-times text-xs"></i>
+                           </button>
+                        </div>
                       </div>
                     ))
                   )}
@@ -151,142 +243,8 @@ const App: React.FC = () => {
               </div>
             </div>
 
-            <section className="border border-slate-200 rounded-lg bg-white p-6 shadow-sm space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <div>
-                  <h3 className="font-bold text-slate-700 flex items-center gap-2 uppercase tracking-widest text-sm">
-                    <i className="fas fa-cog text-blue-500"></i> Essential Settings
-                  </h3>
-                  <p className="text-[10px] text-slate-400 mt-1 font-medium">Core metadata generation parameters</p>
-                </div>
-                <button className="text-slate-400 hover:text-blue-500 transition-colors">
-                  <i className="fas fa-cog"></i>
-                </button>
-              </div>
-              
-              <div className="grid md:grid-cols-2 gap-8">
-                {/* Left Column: Sliders */}
-                <div className="space-y-6">
-                  {/* Title Length */}
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                        <i className="fas fa-heading text-slate-400"></i> Title Length
-                      </label>
-                      <span className="text-xs font-black text-slate-700">{settings.titleLength} chars</span>
-                    </div>
-                    <input 
-                      type="range" 
-                      min="50" 
-                      max="200" 
-                      value={settings.titleLength} 
-                      onChange={(e) => setSettings({...settings, titleLength: parseInt(e.target.value)})} 
-                      className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" 
-                    />
-                  </div>
-                  
-                  {/* Keyword Count */}
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                        <i className="fas fa-tags text-slate-400"></i> Keywords Count
-                      </label>
-                      <span className="text-xs font-black text-slate-700">{settings.keywordCount} items</span>
-                    </div>
-                    <input 
-                      type="range" 
-                      min="10" 
-                      max="50" 
-                      value={settings.keywordCount} 
-                      onChange={(e) => setSettings({...settings, keywordCount: parseInt(e.target.value)})} 
-                      className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" 
-                    />
-                  </div>
-
-                  {/* Description Length */}
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                        <i className="fas fa-align-left text-slate-400"></i> Description Length
-                      </label>
-                      <span className="text-xs font-black text-slate-700">{settings.descriptionLength} chars</span>
-                    </div>
-                    <input 
-                      type="range" 
-                      min="100" 
-                      max="300" 
-                      value={settings.descriptionLength} 
-                      onChange={(e) => setSettings({...settings, descriptionLength: parseInt(e.target.value)})} 
-                      className="w-full accent-blue-600 h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" 
-                    />
-                  </div>
-                </div>
-
-                {/* Right Column: Keyword Options */}
-                <div className="space-y-5">
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                      <i className="fas fa-list-ul text-slate-400"></i> Keyword Format
-                    </label>
-                    <div className="flex bg-slate-100 p-1 rounded-md">
-                      {(['single', 'double', 'auto'] as const).map(f => (
-                        <button 
-                          key={f} 
-                          onClick={() => setSettings({...settings, keywordFormat: f})}
-                          className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded transition-all ${
-                            settings.keywordFormat === f 
-                              ? 'bg-white text-blue-600 shadow-sm' 
-                              : 'text-slate-400 hover:text-slate-600'
-                          }`}
-                        >
-                          <i className={`fas ${f === 'single' ? 'fa-tag' : f === 'double' ? 'fa-tags' : 'fa-magic'} mr-1`}></i>
-                          {f}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                      <i className="fas fa-plus-circle text-slate-400"></i> Include Keywords
-                    </label>
-                    <div className="flex gap-2">
-                      <input 
-                        type="text" 
-                        value={settings.includeKeywords}
-                        onChange={(e) => setSettings({...settings, includeKeywords: e.target.value})}
-                        placeholder="technology, innovation, AI"
-                        className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
-                      />
-                      <button className="px-3 bg-blue-50 border border-blue-100 text-blue-500 rounded-md hover:bg-blue-100 transition-colors">
-                        <i className="fas fa-plus text-xs"></i>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                      <i className="fas fa-minus-circle text-slate-400"></i> Exclude Keywords
-                    </label>
-                    <div className="flex gap-2">
-                      <input 
-                        type="text" 
-                        value={settings.excludeKeywords}
-                        onChange={(e) => setSettings({...settings, excludeKeywords: e.target.value})}
-                        placeholder="spam, clickbait, generic"
-                        className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium text-slate-700 focus:border-blue-500 focus:bg-white outline-none transition-colors placeholder:text-slate-300"
-                      />
-                      <button className="px-3 bg-red-50 border border-red-100 text-red-500 rounded-md hover:bg-red-100 transition-colors">
-                        <i className="fas fa-plus text-xs"></i>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
             <button 
-              onClick={handleProcessStart}
+              onClick={() => handleProcessStart(false)}
               disabled={isProcessing || images.length === 0}
               className={`w-full py-5 rounded-lg font-black text-xl uppercase tracking-widest flex items-center justify-center gap-3 shadow-lg transition-all ${
                 isProcessing || images.length === 0 
@@ -295,147 +253,28 @@ const App: React.FC = () => {
               }`}
             >
               {isProcessing ? <i className="fas fa-circle-notch animate-spin"></i> : <i className="fas fa-sparkles"></i>}
-              <span>Generate Metadata</span>
+              <span>{isProcessing ? 'Processing...' : 'Generate Metadata (All)'}</span>
             </button>
+            
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-center">
+                 <button 
+                  onClick={handleExportCSV}
+                  disabled={!images.some(img => img.status === ProcessingStatus.DONE)}
+                  className="w-full py-3 bg-white border border-slate-300 text-slate-600 rounded-md font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-blue-600 transition-colors disabled:opacity-50"
+                >
+                  <i className="fas fa-file-csv"></i> Export CSV
+                </button>
+            </div>
+
           </div>
 
-          <aside className="w-full lg:w-[380px] space-y-6">
-            
-            {/* Export Options (Updated Look) */}
-            <div className="bg-white border border-slate-200 rounded-lg shadow-sm">
-               <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-                  <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
-                    <i className="fas fa-share-from-square text-blue-500"></i> Export Options
-                  </h3>
-               </div>
-               <div className="p-4 grid grid-cols-3 gap-2">
-                {['Adobe Stock', 'Freepik', 'iStock'].map(plat => {
-                  const isSelected = settings.exportOptions.includes(plat);
-                  return (
-                    <button 
-                      key={plat} 
-                      onClick={() => toggleExportOption(plat)}
-                      className={`flex flex-col items-center justify-center p-3 border rounded-md transition-all group ${
-                        isSelected 
-                          ? 'border-blue-500 bg-blue-50 text-blue-600' 
-                          : 'border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-slate-600'
-                      }`}
-                    >
-                      <span className="text-[9px] font-bold uppercase tracking-tighter text-center leading-none">{plat}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="p-4 bg-slate-50 border-t border-slate-100">
-                <button 
-                  onClick={handleExportCSV}
-                  className="w-full py-3 bg-slate-400 text-white rounded-md font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-slate-500 transition-colors"
-                >
-                  <i className="fas fa-file-csv"></i> Export to CSV
-                </button>
-              </div>
-            </div>
+          <SettingsDrawer 
+            settings={settings} 
+            setSettings={setSettings} 
+            availableModels={availableModels} 
+            toggleExportOption={toggleExportOption} 
+          />
 
-            {/* Model Selection */}
-            <div className="bg-white border border-slate-200 rounded-lg shadow-sm">
-               <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-                  <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
-                    <i className="fas fa-robot text-blue-500"></i> Model Selection
-                  </h3>
-               </div>
-               <div className="p-4 space-y-3">
-                 {availableModels.length > 0 ? (
-                   <select 
-                      value={settings.selectedModel}
-                      onChange={(e) => setSettings({...settings, selectedModel: e.target.value})}
-                      className="w-full p-2.5 bg-white border border-blue-200 rounded-md text-xs outline-none focus:border-blue-500 font-bold text-slate-700 shadow-sm"
-                    >
-                      {availableModels.map(model => (
-                        <option key={model.id} value={model.id}>{model.name}</option>
-                      ))}
-                    </select>
-                 ) : (
-                    <div className="text-center p-4 bg-red-50 rounded-md border border-red-100">
-                      <p className="text-[10px] font-bold text-red-500 uppercase tracking-wide">No Active Models</p>
-                      <p className="text-[10px] text-slate-500 mt-1">Add an API Key below to unlock models.</p>
-                    </div>
-                 )}
-               </div>
-            </div>
-
-            {/* NEW SEPARATE THEME & STYLE CARD */}
-            <div className="bg-white border border-slate-200 rounded-lg shadow-sm">
-               <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-                  <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
-                    <i className="fas fa-palette text-blue-500"></i> Theme & Style
-                  </h3>
-               </div>
-               <div className="p-4 space-y-3">
-                  <input 
-                      type="text"
-                      placeholder="e.g. Cinematic, Minimalist, Corporate..."
-                      value={settings.theme}
-                      onChange={(e) => setSettings({...settings, theme: e.target.value})}
-                      className="w-full p-2.5 bg-white border border-slate-200 rounded-md text-xs outline-none focus:border-blue-500 font-bold text-slate-700 shadow-sm transition-colors"
-                    />
-                  <p className="text-[10px] text-slate-400">Add style tags to append to your prompt.</p>
-               </div>
-            </div>
-
-            {/* Custom Prompt Card */}
-            <div className="bg-white border border-slate-200 rounded-lg shadow-sm">
-               <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-                  <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
-                    <i className="fas fa-wand-magic-sparkles text-blue-500"></i> Custom Prompt
-                  </h3>
-               </div>
-               <div className="p-4">
-                  <textarea 
-                      placeholder="e.g. 'Use travel concepts, focus on blue tones...'"
-                      value={settings.customPrompt}
-                      onChange={(e) => setSettings({...settings, customPrompt: e.target.value})}
-                      className="w-full p-2.5 bg-white border border-slate-200 rounded-md text-xs h-24 outline-none focus:border-blue-500 resize-none text-slate-600"
-                    />
-                  <p className="text-[10px] text-slate-400 mt-2">Add specific instructions for the AI to follow.</p>
-               </div>
-            </div>
-
-            <section className="border border-slate-200 rounded-lg overflow-hidden shadow-sm bg-white mb-8">
-              <button 
-                onClick={() => setIsSettingsExpanded(!isSettingsExpanded)}
-                className="w-full flex items-center justify-between p-4 bg-slate-50/50 hover:bg-slate-50 transition-colors"
-              >
-                <span className="font-semibold text-slate-700 flex items-center gap-2 text-sm">
-                  <i className="fas fa-key text-blue-500"></i> API Keys
-                </span>
-                <div className="flex items-center gap-4">
-                  <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-                    {Object.values(settings.apiKeys).filter(v => v).length}/3
-                  </span>
-                  <i className={`fas fa-chevron-up transition-transform duration-300 ${!isSettingsExpanded ? 'rotate-180' : ''}`}></i>
-                </div>
-              </button>
-              
-              <div className={`transition-height overflow-hidden ${isSettingsExpanded ? 'max-h-[800px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                <div className="p-5 space-y-5 bg-white border-t border-slate-200">
-                  <div className="space-y-4">
-                    {['grok', 'gemini', 'openai'].map((key) => (
-                      <div key={key} className="space-y-1.5">
-                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{key} Key</label>
-                        <input 
-                          type="password"
-                          value={(settings.apiKeys as any)[key]}
-                          onChange={(e) => setSettings({...settings, apiKeys: {...settings.apiKeys, [key]: e.target.value}})}
-                          placeholder={`Paste ${key} key...`}
-                          className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:border-blue-500 outline-none transition-colors"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-          </aside>
         </div>
 
         {/* Results Area */}

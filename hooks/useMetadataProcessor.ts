@@ -1,5 +1,5 @@
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { ImageFile, ProcessingStatus, AppSettings, ImageMetadata } from '../types';
 import { generateMetadata } from '../services/geminiService';
 import { generateMetadataOpenAI } from '../services/openaiService';
@@ -23,7 +23,7 @@ export const useMetadataProcessor = () => {
     imagesRef.current = images;
   }, [images]);
 
-  // Cleanup object URLs on unmount to prevent memory leaks
+  // Cleanup object URLs on unmount
   useEffect(() => {
     return () => {
       imagesRef.current.forEach(img => {
@@ -54,7 +54,8 @@ export const useMetadataProcessor = () => {
           previewUrl: URL.createObjectURL(file),
           base64: optimizedBase64,
           status: ProcessingStatus.PENDING,
-          sizeFormatted: formatSize(file.size)
+          sizeFormatted: formatSize(file.size),
+          isSelected: false
         };
       })
     );
@@ -80,10 +81,51 @@ export const useMetadataProcessor = () => {
     });
   }, []);
 
-  const processQueue = async (settings: AppSettings) => {
+  // --- Selection Logic ---
+
+  const toggleSelection = useCallback((id: string) => {
+    setImages(prev => prev.map(img => 
+      img.id === id ? { ...img, isSelected: !img.isSelected } : img
+    ));
+  }, []);
+
+  const toggleSelectAll = useCallback(() => {
+    setImages(prev => {
+      const allSelected = prev.every(img => img.isSelected);
+      return prev.map(img => ({ ...img, isSelected: !allSelected }));
+    });
+  }, []);
+
+  const deleteSelected = useCallback(() => {
+    setImages(prev => {
+      // Cleanup URLs for items being removed
+      prev.forEach(img => {
+        if (img.isSelected && img.previewUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(img.previewUrl);
+        }
+      });
+      return prev.filter(img => !img.isSelected);
+    });
+  }, []);
+
+  const updateSelectedImages = useCallback((updates: Partial<ImageFile>) => {
+    setImages(prev => prev.map(img => 
+      img.isSelected ? { ...img, ...updates } : img
+    ));
+  }, []);
+
+  const selectedCount = useMemo(() => images.filter(i => i.isSelected).length, [images]);
+
+  // --- Processing Logic ---
+
+  const processQueue = async (settings: AppSettings, onlySelected: boolean = false) => {
     if (isProcessing) return;
 
-    const pendingImages = images.filter((img) => img.status === ProcessingStatus.PENDING);
+    // Filter images: PENDING and (if onlySelected is true, match selection)
+    const pendingImages = images.filter((img) => 
+      img.status === ProcessingStatus.PENDING && (!onlySelected || img.isSelected)
+    );
+
     if (pendingImages.length === 0) return;
 
     setIsProcessing(true);
@@ -104,12 +146,21 @@ export const useMetadataProcessor = () => {
           let metadata: ImageMetadata;
           const modelInfo = allModels.find(m => m.id === settings.selectedModel);
           
+          // Merge global settings with per-image overrides
+          const effectiveSettings: AppSettings = {
+            ...settings,
+            theme: img.customTheme ? img.customTheme : settings.theme,
+            includeKeywords: img.customIncludeKeywords 
+              ? (settings.includeKeywords ? `${settings.includeKeywords}, ${img.customIncludeKeywords}` : img.customIncludeKeywords) 
+              : settings.includeKeywords
+          };
+
           if (modelInfo?.provider === 'openai') {
-            metadata = await generateMetadataOpenAI(img.base64, img.file.type, settings);
+            metadata = await generateMetadataOpenAI(img.base64, img.file.type, effectiveSettings);
           } else if (modelInfo?.provider === 'grok') {
-            metadata = await generateMetadataGrok(img.base64, img.file.type, settings);
+            metadata = await generateMetadataGrok(img.base64, img.file.type, effectiveSettings);
           } else {
-            metadata = await generateMetadata(img.base64, img.file.type, settings);
+            metadata = await generateMetadata(img.base64, img.file.type, effectiveSettings);
           }
           
           if (img.previewUrl && img.previewUrl.startsWith('blob:')) {
@@ -195,12 +246,17 @@ export const useMetadataProcessor = () => {
   return {
     images,
     isProcessing,
+    selectedCount,
     handleFiles,
     clearAllImages,
     removeImage,
     processQueue,
     addKeyword,
     updateKeyword,
-    deleteKeyword
+    deleteKeyword,
+    toggleSelection,
+    toggleSelectAll,
+    deleteSelected,
+    updateSelectedImages
   };
 };

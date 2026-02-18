@@ -21,6 +21,11 @@ export interface ImageFile {
   metadata?: ImageMetadata;
   error?: string;
   sizeFormatted: string;
+  
+  // Selection and Bulk Edit State
+  isSelected?: boolean;
+  customTheme?: string;
+  customIncludeKeywords?: string;
 }
 
 export interface AppSettings {
