@@ -54,7 +54,7 @@ export const generateMetadata = async (
   Instructions:
   1. Title: Create a catchy, factual, and SEO-optimized title around ${settings.titleLength} characters.
   2. Description: Provide a brief summary of the scene around ${settings.descriptionLength} characters.
-  3. Keywords: Provide exactly ${settings.keywordCount} relevant keywords. Focus on a mix of descriptive (what is there) and conceptual (mood, idea) terms.
+  3. Keywords: Provide exactly ${settings.keywordCount} relevant keywords. Focus on a mix of descriptive (what is there) and conceptual (mood, idea, style) terms.
   
   ${formatInstruction}
   ${includeInstruction}

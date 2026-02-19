@@ -107,11 +107,14 @@ const App: React.FC = () => {
 
         <div className="flex flex-col lg:flex-row gap-6">
           <div className="flex-1 space-y-6">
-            <div className="grid md:grid-cols-2 gap-6">
+            {/* Replaced Grid with Flex Row for customized width ratios */}
+            <div className="flex flex-col md:flex-row gap-6 items-start">
               
-              <UploadZone onFilesSelected={handleFiles} />
+              <div className="w-full md:w-1/3">
+                <UploadZone onFilesSelected={handleFiles} />
+              </div>
 
-              <div className="border border-slate-200 rounded-lg bg-white shadow-sm flex flex-col relative overflow-hidden">
+              <div className="w-full md:w-2/3 border border-slate-200 rounded-lg bg-white shadow-sm flex flex-col relative overflow-hidden">
                 <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                    <div className="flex items-center gap-3">
                       <input 
@@ -216,17 +219,41 @@ const App: React.FC = () => {
                            onChange={() => toggleSelection(img.id)}
                            className="w-5 h-5 rounded border-slate-300 accent-blue-400 focus:ring-blue-300 cursor-pointer transition-transform active:scale-90"
                         />
-                        <img src={img.previewUrl} className="w-10 h-10 object-cover rounded bg-slate-100 shadow-sm border border-slate-200" />
+                        <img src={img.previewUrl} className="w-12 h-12 object-cover rounded bg-slate-100 shadow-sm border border-slate-200" />
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-bold text-slate-700 truncate">{img.file.name}</p>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <p className="text-[10px] font-medium text-slate-400 uppercase tracking-tighter">{img.sizeFormatted}</p>
-                            {/* Badges for custom overrides */}
-                            {img.customTheme && <span className="text-[9px] bg-purple-100 text-purple-600 px-1.5 py-0.5 rounded font-bold uppercase tracking-tighter">Theme</span>}
-                            {img.customIncludeKeywords && <span className="text-[9px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-bold uppercase tracking-tighter">Kwds</span>}
+                          <div className="flex flex-col gap-1 mt-1">
+                            {/* File Info Row */}
+                            <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium leading-none">
+                              <span>{img.sizeFormatted}</span>
+                              {img.dimensions && (
+                                <>
+                                  <span className="w-0.5 h-0.5 bg-slate-300 rounded-full"></span>
+                                  <span>{img.dimensions}</span>
+                                </>
+                              )}
+                            </div>
+                            
+                            {/* Metadata Badges Row */}
+                            {(img.customTheme || img.customIncludeKeywords) && (
+                              <div className="flex flex-wrap gap-1.5 mt-0.5">
+                                {img.customTheme && (
+                                  <span className="text-[9px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-100 truncate max-w-[150px] flex items-center gap-1" title={`Theme: ${img.customTheme}`}>
+                                    <i className="fas fa-palette text-[8px] opacity-70"></i>
+                                    {img.customTheme}
+                                  </span>
+                                )}
+                                {img.customIncludeKeywords && (
+                                  <span className="text-[9px] bg-orange-50 text-orange-700 px-1.5 py-0.5 rounded border border-orange-100 truncate max-w-[150px] flex items-center gap-1" title={`Keywords: ${img.customIncludeKeywords}`}>
+                                    <i className="fas fa-tags text-[8px] opacity-70"></i>
+                                    {img.customIncludeKeywords}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 pl-2">
                            {img.status === ProcessingStatus.DONE && <i className="fas fa-check-circle text-emerald-500 text-sm"></i>}
                            {img.status === ProcessingStatus.ERROR && <i className="fas fa-exclamation-circle text-red-500 text-sm"></i>}
                            {img.status === ProcessingStatus.PROCESSING && <i className="fas fa-circle-notch animate-spin text-blue-500 text-sm"></i>}
@@ -254,16 +281,6 @@ const App: React.FC = () => {
               <span>{isProcessing ? 'Processing...' : 'Generate Metadata (All)'}</span>
             </button>
             
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-center">
-                 <button 
-                  onClick={handleExportCSV}
-                  disabled={!images.some(img => img.status === ProcessingStatus.DONE)}
-                  className="w-full py-3 bg-white border border-slate-300 text-slate-600 rounded-md font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-blue-600 hover:border-blue-400 transition-all disabled:opacity-50 shadow-sm"
-                >
-                  <i className="fas fa-file-csv"></i> Export CSV
-                </button>
-            </div>
-
           </div>
 
           <SettingsDrawer 
@@ -271,6 +288,8 @@ const App: React.FC = () => {
             setSettings={setSettings} 
             availableModels={availableModels} 
             toggleExportOption={toggleExportOption} 
+            onExportCSV={handleExportCSV}
+            isExportDisabled={!images.some(img => img.status === ProcessingStatus.DONE)}
           />
 
         </div>

@@ -1,3 +1,4 @@
+
 /**
  * Converts a File object to a Base64 string.
  */
@@ -11,6 +12,25 @@ export const fileToBase64 = (file: File): Promise<string> => {
       resolve(result.split(',')[1]); 
     };
     reader.onerror = (error) => reject(error);
+  });
+};
+
+/**
+ * Gets the width and height of an image file.
+ */
+export const getImageDimensions = (file: File): Promise<{width: number, height: number}> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      resolve({ width: img.width, height: img.height });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      resolve({ width: 0, height: 0 });
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
   });
 };
 

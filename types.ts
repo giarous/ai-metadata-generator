@@ -21,6 +21,7 @@ export interface ImageFile {
   metadata?: ImageMetadata;
   error?: string;
   sizeFormatted: string;
+  dimensions?: string;
   
   // Selection and Bulk Edit State
   isSelected?: boolean;

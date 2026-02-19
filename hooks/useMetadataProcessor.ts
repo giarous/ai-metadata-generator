@@ -3,7 +3,7 @@ import { ImageFile, ProcessingStatus, AppSettings, ImageMetadata } from '../type
 import { generateMetadata } from '../services/geminiService';
 import { generateMetadataOpenAI } from '../services/openaiService';
 import { generateMetadataGrok } from '../services/grokService';
-import { fileToBase64, resizeImage } from '../utils/fileUtils';
+import { fileToBase64, resizeImage, getImageDimensions } from '../utils/fileUtils';
 
 export const allModels = [
   { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash (Fast)', provider: 'gemini' },
@@ -46,6 +46,7 @@ export const useMetadataProcessor = () => {
       Array.from(files).map(async (file) => {
         const fullBase64 = await fileToBase64(file);
         const optimizedBase64 = await resizeImage(fullBase64);
+        const dimensions = await getImageDimensions(file);
         
         return {
           id: Math.random().toString(36).substr(2, 9),
@@ -54,6 +55,7 @@ export const useMetadataProcessor = () => {
           base64: optimizedBase64,
           status: ProcessingStatus.PENDING,
           sizeFormatted: formatSize(file.size),
+          dimensions: dimensions.width > 0 ? `${dimensions.width}x${dimensions.height}` : undefined,
           isSelected: false
         };
       })

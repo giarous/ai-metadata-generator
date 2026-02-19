@@ -6,13 +6,17 @@ interface SettingsDrawerProps {
   setSettings: React.Dispatch<React.SetStateAction<AppSettings>>;
   availableModels: { id: string; name: string; provider: string }[];
   toggleExportOption: (option: string) => void;
+  onExportCSV: () => void;
+  isExportDisabled: boolean;
 }
 
 export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   settings,
   setSettings,
   availableModels,
-  toggleExportOption
+  toggleExportOption,
+  onExportCSV,
+  isExportDisabled
 }) => {
   // Collapsible States - Defaulting to false (collapsed)
   const [isParamsExpanded, setIsParamsExpanded] = useState(false);
@@ -167,23 +171,33 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </button>
 
         <div className={getContainerClass(isExportExpanded)}>
-          <div className="p-4 grid grid-cols-3 gap-2">
-            {['Adobe Stock', 'Freepik', 'iStock'].map(plat => {
-              const isSelected = settings.exportOptions.includes(plat);
-              return (
-                <button 
-                  key={plat} 
-                  onClick={() => toggleExportOption(plat)}
-                  className={`flex flex-col items-center justify-center p-3 border rounded-md transition-all group ${
-                    isSelected 
-                      ? 'border-blue-500 bg-blue-50 text-blue-600' 
-                      : 'border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-slate-600'
-                  }`}
-                >
-                  <span className="text-[9px] font-bold uppercase tracking-tighter text-center leading-none">{plat}</span>
-                </button>
-              );
-            })}
+          <div className="p-4 space-y-4">
+            <div className="grid grid-cols-3 gap-2">
+              {['Adobe Stock', 'Freepik', 'iStock'].map(plat => {
+                const isSelected = settings.exportOptions.includes(plat);
+                return (
+                  <button 
+                    key={plat} 
+                    onClick={() => toggleExportOption(plat)}
+                    className={`flex flex-col items-center justify-center p-3 border rounded-md transition-all group ${
+                      isSelected 
+                        ? 'border-blue-500 bg-blue-50 text-blue-600' 
+                        : 'border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-slate-600'
+                    }`}
+                  >
+                    <span className="text-[9px] font-bold uppercase tracking-tighter text-center leading-none">{plat}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button 
+              onClick={onExportCSV}
+              disabled={isExportDisabled}
+              className="w-full py-3 bg-white border border-slate-300 text-slate-600 rounded-md font-bold uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-slate-50 hover:text-blue-600 hover:border-blue-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+            >
+              <i className="fas fa-file-csv"></i> Download CSV
+            </button>
           </div>
         </div>
       </section>
