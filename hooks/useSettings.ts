@@ -13,7 +13,7 @@ export const useSettings = () => {
       theme: '',
       selectedModel: 'gemini-3-flash-preview',
       customPrompt: '',
-      exportOptions: ['Adobe Stock'],
+      exportOptions: [], // Default to none selected
       includeSvg: false,
       apiKeys: { gemini: [], openai: [], grok: [] }
     };

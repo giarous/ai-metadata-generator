@@ -99,39 +99,128 @@ const App: React.FC = () => {
 
   // CSV Export Logic
   const handleExportCSV = () => {
-    const data: any[] = [];
+    const validImages = images.filter(img => img.status === ProcessingStatus.DONE && img.metadata);
     
-    images
-      .filter(img => img.status === ProcessingStatus.DONE && img.metadata)
-      .forEach(img => {
-        // Base row with original filename
-        const baseRow = {
-          Filename: img.file.name,
-          Title: img.metadata?.title,
-          Description: img.metadata?.description,
-          Keywords: img.metadata?.keywords.join(', '),
-          ExportTargets: settings.exportOptions.join('; ')
-        };
-        data.push(baseRow);
+    if (validImages.length === 0) {
+      alert("No processed images available to export.");
+      return;
+    }
 
-        // If 'Include SVG' setting is enabled, add a second row with .svg extension
-        if (settings.includeSvg) {
-          // Replace extension with .svg, or append if no extension found
-          const svgName = img.file.name.replace(/\.[^/.]+$/, "") + ".svg";
-          data.push({
-            ...baseRow,
-            Filename: svgName
+    if (settings.exportOptions.length === 0) {
+      alert("Please select at least one export platform in the settings.");
+      return;
+    }
+
+    // Iterate through each selected platform and generate a file
+    settings.exportOptions.forEach((platform, index) => {
+      let csvData: any[] = [];
+      const sanitizedPlatform = platform.replace(/\s+/g, '');
+      const timestamp = new Date().toISOString().slice(0, 10);
+      const fileName = `MetaGen_${sanitizedPlatform}_${timestamp}.csv`;
+
+      // Helper to lowercase keywords
+      const getKeywords = (keywords: string[]) => keywords.map(k => k.toLowerCase()).join(', ');
+
+      // ADOBE STOCK FORMAT
+      // Filename,Title,Keywords,Category,Releases
+      if (platform === 'Adobe Stock') {
+        csvData = validImages.flatMap(img => {
+          const baseName = img.file.name;
+          const rows = [];
+
+          // Primary File Row
+          rows.push({
+            Filename: baseName,
+            Title: img.metadata?.title || '',
+            Keywords: img.metadata?.keywords ? getKeywords(img.metadata.keywords) : '',
+            Category: '', // User to fill manually
+            Releases: ''  // User to fill manually
           });
-        }
-      });
 
-    const csv = Papa.unparse(data);
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Metagen_Export_${new Date().toLocaleDateString()}.csv`;
-    a.click();
+          // SVG Row (if enabled)
+          if (settings.includeSvg) {
+             const svgName = baseName.replace(/\.[^/.]+$/, "") + ".svg";
+             rows.push({
+               Filename: svgName,
+               Title: img.metadata?.title || '',
+               Keywords: img.metadata?.keywords ? getKeywords(img.metadata.keywords) : '',
+               Category: '',
+               Releases: ''
+             });
+          }
+          return rows;
+        });
+      } 
+      // CANVA FORMAT
+      // filename,title,keywords,Artist,locale,description
+      else if (platform === 'Canva') {
+        csvData = validImages.flatMap(img => {
+          const baseName = img.file.name;
+          const rows = [];
+
+          rows.push({
+            filename: baseName,
+            title: img.metadata?.title || '',
+            keywords: img.metadata?.keywords ? getKeywords(img.metadata.keywords) : '',
+            Artist: '',
+            locale: 'en',
+            description: img.metadata?.description || ''
+          });
+
+          if (settings.includeSvg) {
+            const svgName = baseName.replace(/\.[^/.]+$/, "") + ".svg";
+            rows.push({
+              filename: svgName,
+              title: img.metadata?.title || '',
+              keywords: img.metadata?.keywords ? getKeywords(img.metadata.keywords) : '',
+              Artist: '',
+              locale: 'en',
+              description: img.metadata?.description || ''
+            });
+          }
+          return rows;
+        });
+      }
+      // GENERIC FORMAT (Freepik, iStock, etc.)
+      else {
+        csvData = validImages.flatMap(img => {
+          const baseName = img.file.name;
+          const rows = [];
+          
+          rows.push({
+            Filename: baseName,
+            Title: img.metadata?.title || '',
+            Description: img.metadata?.description || '',
+            Keywords: img.metadata?.keywords ? getKeywords(img.metadata.keywords) : ''
+          });
+
+          if (settings.includeSvg) {
+             const svgName = baseName.replace(/\.[^/.]+$/, "") + ".svg";
+             rows.push({
+               Filename: svgName,
+               Title: img.metadata?.title || '',
+               Description: img.metadata?.description || '',
+               Keywords: img.metadata?.keywords ? getKeywords(img.metadata.keywords) : ''
+             });
+          }
+          return rows;
+        });
+      }
+
+      // Trigger Download with delay to prevent browser blocking multiple downloads
+      setTimeout(() => {
+        const csv = Papa.unparse(csvData, { quotes: true }); // Ensure proper quoting
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, index * 500); // 500ms delay between each file
+    });
   };
 
   return (

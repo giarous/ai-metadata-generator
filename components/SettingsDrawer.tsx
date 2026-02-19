@@ -205,8 +205,8 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
         <div className={getContainerClass(isExportExpanded)}>
           <div className="p-4 space-y-4">
-            <div className="grid grid-cols-3 gap-2">
-              {['Adobe Stock', 'Freepik', 'iStock'].map(plat => {
+            <div className="grid grid-cols-2 gap-2">
+              {['Adobe Stock', 'Freepik', 'iStock', 'Canva'].map(plat => {
                 const isSelected = settings.exportOptions.includes(plat);
                 return (
                   <button 
