@@ -42,8 +42,8 @@ export interface AppSettings {
   exportOptions: string[];
   includeSvg: boolean;
   apiKeys: {
-    gemini: string;
-    openai: string;
-    grok: string;
+    gemini: string[];
+    openai: string[];
+    grok: string[];
   };
 }

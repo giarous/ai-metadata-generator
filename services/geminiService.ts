@@ -7,26 +7,27 @@ export const generateMetadata = async (
   settings: AppSettings
 ): Promise<ImageMetadata> => {
   
-  // Prioritize the user's custom key, otherwise fallback to system key.
-  // Safe access to process.env for browser environments
+  // Prioritize the user's custom keys
+  // Safe access to process.env for browser environments (Fallback)
   const systemKey = (typeof process !== 'undefined' && process.env && process.env.API_KEY) 
     ? process.env.API_KEY 
     : undefined;
 
-  const apiKey = settings.apiKeys.gemini || systemKey;
-
-  if (!apiKey) {
-    throw new Error("No Gemini API Key provided. Please add one in the settings.");
-  }
-
-  const ai = new GoogleGenAI({ apiKey });
+  let keysToTry = [...settings.apiKeys.gemini];
   
-  // Use the user's selected model or fallback to Flash
-  const modelName = settings.selectedModel || 'gemini-3-flash-preview';
-
-  if (!modelName.includes('gemini')) {
-     throw new Error("Selected model is not supported by Gemini Service. (OpenAI/Grok integration pending)");
+  // If no user keys, try system key
+  if (keysToTry.length === 0 && systemKey) {
+    keysToTry.push(systemKey);
   }
+
+  if (keysToTry.length === 0) {
+    throw new Error("No Gemini API Key provided.");
+  }
+
+  // Use the user's selected model or fallback to Flash
+  const modelName = settings.selectedModel.includes('gemini') 
+    ? settings.selectedModel 
+    : 'gemini-3-flash-preview';
 
   const themeContext = settings.theme 
     ? `The visual theme/style is: "${settings.theme}".` 
@@ -62,53 +63,70 @@ export const generateMetadata = async (
   
   Format the output as structured JSON.`;
 
-  const response: GenerateContentResponse = await ai.models.generateContent({
-    model: modelName,
-    contents: [
-      {
-        parts: [
+  let lastError: Error | null = null;
+
+  // KEY RETRY LOOP
+  for (const apiKey of keysToTry) {
+    try {
+      const ai = new GoogleGenAI({ apiKey });
+      
+      const response: GenerateContentResponse = await ai.models.generateContent({
+        model: modelName,
+        contents: [
           {
-            inlineData: {
-              mimeType: mimeType,
-              data: base64Data,
-            },
+            parts: [
+              {
+                inlineData: {
+                  mimeType: mimeType,
+                  data: base64Data,
+                },
+              },
+              { text: prompt },
+            ],
           },
-          { text: prompt },
         ],
-      },
-    ],
-    config: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          title: {
-            type: Type.STRING,
-            description: 'SEO Optimized Title',
-          },
-          description: {
-            type: Type.STRING,
-            description: 'Short factual description',
-          },
-          keywords: {
-            type: Type.ARRAY,
-            items: { type: Type.STRING },
-            description: 'List of relevant keywords',
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              title: {
+                type: Type.STRING,
+                description: 'SEO Optimized Title',
+              },
+              description: {
+                type: Type.STRING,
+                description: 'Short factual description',
+              },
+              keywords: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: 'List of relevant keywords',
+              },
+            },
+            required: ["title", "description", "keywords"],
           },
         },
-        required: ["title", "description", "keywords"],
-      },
-    },
-  });
+      });
 
-  const candidate = response.candidates?.[0];
-  
-  if (candidate?.finishReason === 'SAFETY') {
-    throw new Error("Gemini blocked this image due to safety filters.");
+      const candidate = response.candidates?.[0];
+      
+      if (candidate?.finishReason === 'SAFETY') {
+        throw new Error("Gemini blocked this image due to safety filters.");
+      }
+
+      const text = response.text;
+      if (!text) throw new Error("AI engine returned an empty response.");
+      
+      return JSON.parse(text) as ImageMetadata;
+
+    } catch (error: any) {
+      console.warn(`Gemini key ending in ...${apiKey.slice(-4)} failed:`, error.message);
+      lastError = error;
+      // Continue to next key
+    }
   }
 
-  const text = response.text;
-  if (!text) throw new Error("AI engine returned an empty response.");
-  
-  return JSON.parse(text) as ImageMetadata;
+  // If we get here, all keys failed
+  throw lastError || new Error("All Gemini API keys failed.");
 };

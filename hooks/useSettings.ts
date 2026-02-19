@@ -15,7 +15,7 @@ export const useSettings = () => {
       customPrompt: '',
       exportOptions: ['Adobe Stock'],
       includeSvg: false,
-      apiKeys: { gemini: '', openai: '', grok: '' }
+      apiKeys: { gemini: [], openai: [], grok: [] }
     };
 
     try {
@@ -23,16 +23,39 @@ export const useSettings = () => {
       if (saved) {
         const parsed = JSON.parse(saved);
         
-        // Ensure it's strictly a non-null object and not an array
+        // Ensure it's strictly a non-null object
         if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
-          // Merge parsed settings with defaults to ensure all fields exist (deep merge for apiKeys)
+          
+          // MIGRATION LOGIC: Handle legacy single string keys
+          const migratedApiKeys = { ...defaultSettings.apiKeys };
+          
+          if (parsed.apiKeys) {
+            // Check Gemini
+            if (typeof parsed.apiKeys.gemini === 'string') {
+               migratedApiKeys.gemini = parsed.apiKeys.gemini ? [parsed.apiKeys.gemini] : [];
+            } else if (Array.isArray(parsed.apiKeys.gemini)) {
+               migratedApiKeys.gemini = parsed.apiKeys.gemini;
+            }
+
+            // Check OpenAI
+            if (typeof parsed.apiKeys.openai === 'string') {
+               migratedApiKeys.openai = parsed.apiKeys.openai ? [parsed.apiKeys.openai] : [];
+            } else if (Array.isArray(parsed.apiKeys.openai)) {
+               migratedApiKeys.openai = parsed.apiKeys.openai;
+            }
+
+            // Check Grok
+            if (typeof parsed.apiKeys.grok === 'string') {
+               migratedApiKeys.grok = parsed.apiKeys.grok ? [parsed.apiKeys.grok] : [];
+            } else if (Array.isArray(parsed.apiKeys.grok)) {
+               migratedApiKeys.grok = parsed.apiKeys.grok;
+            }
+          }
+
           return {
             ...defaultSettings,
             ...parsed,
-            apiKeys: {
-              ...defaultSettings.apiKeys,
-              ...(parsed.apiKeys || {})
-            }
+            apiKeys: migratedApiKeys
           };
         }
       }

@@ -24,16 +24,49 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   const [isModelExpanded, setIsModelExpanded] = useState(false);
   const [isThemeExpanded, setIsThemeExpanded] = useState(false);
   const [isPromptExpanded, setIsPromptExpanded] = useState(false);
-  const [isApiKeysExpanded, setIsApiKeysExpanded] = useState(false);
+  const [isApiKeysExpanded, setIsApiKeysExpanded] = useState(true); // Default open for visibility
+
+  // State for new key input
+  const [newKeyValues, setNewKeyValues] = useState<{ [key: string]: string }>({ gemini: '', openai: '', grok: '' });
 
   // Helper styles
   const getChevronClass = (isExpanded: boolean) => 
     `fas fa-chevron-up transition-transform duration-300 ${!isExpanded ? 'rotate-180' : ''}`;
 
   const getContainerClass = (isExpanded: boolean) =>
-    `transition-height duration-300 overflow-hidden ${isExpanded ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`;
+    `transition-height duration-300 overflow-hidden ${isExpanded ? 'max-h-[1200px] opacity-100' : 'max-h-0 opacity-0'}`;
 
   const headerBtnClass = "w-full flex items-center justify-between p-4 bg-slate-50/50 hover:bg-slate-50 transition-colors border-b border-slate-100";
+
+  // Key Management Handlers
+  const handleAddKey = (provider: 'gemini' | 'openai' | 'grok') => {
+     const val = newKeyValues[provider].trim();
+     if (!val) return;
+
+     setSettings(prev => ({
+        ...prev,
+        apiKeys: {
+            ...prev.apiKeys,
+            [provider]: [...prev.apiKeys[provider], val]
+        }
+     }));
+
+     setNewKeyValues(prev => ({ ...prev, [provider]: '' }));
+  };
+
+  const handleRemoveKey = (provider: 'gemini' | 'openai' | 'grok', index: number) => {
+    setSettings(prev => ({
+        ...prev,
+        apiKeys: {
+            ...prev.apiKeys,
+            [provider]: prev.apiKeys[provider].filter((_, i) => i !== index)
+        }
+    }));
+  };
+
+  const countKeys = () => {
+    return settings.apiKeys.gemini.length + settings.apiKeys.openai.length + settings.apiKeys.grok.length;
+  };
 
   return (
     <aside className="w-full lg:w-[380px] space-y-4">
@@ -296,7 +329,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
       </section>
 
-      {/* API Keys */}
+      {/* API Keys - Multi-key support */}
       <section className="border border-slate-200 rounded-lg bg-white shadow-sm overflow-hidden mb-8">
         <button 
           onClick={() => setIsApiKeysExpanded(!isApiKeysExpanded)}
@@ -307,28 +340,65 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
           </span>
           <div className="flex items-center gap-4">
             <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">
-              {Object.values(settings.apiKeys).filter(v => v).length}/3
+              {countKeys()} Keys
             </span>
             <i className={getChevronClass(isApiKeysExpanded)}></i>
           </div>
         </button>
         
         <div className={getContainerClass(isApiKeysExpanded)}>
-          <div className="p-5 space-y-5 bg-white">
-            <div className="space-y-4">
-              {(['grok', 'gemini', 'openai'] as const).map((key) => (
-                <div key={key} className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{key} Key</label>
-                  <input 
-                    type="password"
-                    value={settings.apiKeys[key]}
-                    onChange={(e) => setSettings(prev => ({...prev, apiKeys: {...prev.apiKeys, [key]: e.target.value}}))}
-                    placeholder={`Paste ${key} key...`}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:border-blue-500 outline-none transition-colors"
-                  />
-                </div>
-              ))}
+          <div className="p-5 space-y-6 bg-white">
+            <div className="text-[10px] bg-blue-50 text-blue-800 p-2 rounded border border-blue-100 leading-relaxed">
+               <i className="fas fa-info-circle mr-1"></i>
+               Add multiple keys per service. If a key fails (e.g. quota limit), the system automatically tries the next one, then fails over to other providers.
             </div>
+
+            {(['gemini', 'openai', 'grok'] as const).map((provider) => (
+              <div key={provider} className="space-y-2">
+                 <div className="flex justify-between items-center">
+                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{provider} Keys</label>
+                    <span className="text-[9px] text-slate-400 font-bold">{settings.apiKeys[provider].length} active</span>
+                 </div>
+                 
+                 {/* Existing Keys List */}
+                 <div className="space-y-1.5">
+                    {settings.apiKeys[provider].map((key, idx) => (
+                       <div key={idx} className="flex items-center gap-2 bg-slate-50 p-1.5 rounded border border-slate-200">
+                          <span className="text-[10px] font-mono text-slate-500 flex-1 truncate">
+                             ••••••••••••••••{key.slice(-4)}
+                          </span>
+                          <button 
+                             onClick={() => handleRemoveKey(provider, idx)}
+                             className="text-slate-400 hover:text-red-500 w-6 h-6 flex items-center justify-center rounded hover:bg-red-50 transition-colors"
+                          >
+                             <i className="fas fa-trash text-[10px]"></i>
+                          </button>
+                       </div>
+                    ))}
+                 </div>
+
+                 {/* Add New Key Input */}
+                 <div className="flex gap-2">
+                    <input 
+                       type="password"
+                       value={newKeyValues[provider]}
+                       onChange={(e) => setNewKeyValues(prev => ({ ...prev, [provider]: e.target.value }))}
+                       placeholder={`Add new ${provider} key...`}
+                       className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded text-xs focus:border-blue-500 outline-none transition-colors"
+                       onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleAddKey(provider);
+                       }}
+                    />
+                    <button 
+                       onClick={() => handleAddKey(provider)}
+                       disabled={!newKeyValues[provider].trim()}
+                       className="px-3 py-2 bg-blue-600 text-white rounded text-xs font-bold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                       Add
+                    </button>
+                 </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

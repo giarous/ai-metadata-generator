@@ -120,6 +120,30 @@ export const useMetadataProcessor = () => {
 
   // --- Processing Logic ---
 
+  /**
+   * Generates a priority list of providers.
+   * Starts with the selected provider, then follows with others that have keys configured.
+   */
+  const getProviderPriority = (selectedModelId: string, settings: AppSettings) => {
+    const selectedModel = allModels.find(m => m.id === selectedModelId);
+    const primaryProvider = selectedModel ? selectedModel.provider : 'gemini';
+    
+    const providers = ['gemini', 'openai', 'grok'];
+    
+    // Sort: primary first, then others
+    const sortedProviders = providers.sort((a, b) => {
+      if (a === primaryProvider) return -1;
+      if (b === primaryProvider) return 1;
+      return 0;
+    });
+
+    // Filter out providers with no keys
+    return sortedProviders.filter(p => {
+        const keys = settings.apiKeys[p as keyof typeof settings.apiKeys];
+        return keys && keys.length > 0;
+    });
+  };
+
   const processQueue = async (settings: AppSettings, onlySelected: boolean = false) => {
     if (isProcessing) return;
 
@@ -144,56 +168,76 @@ export const useMetadataProcessor = () => {
           prev.map((i) => (i.id === img.id ? { ...i, status: ProcessingStatus.PROCESSING } : i))
         );
 
-        try {
-          let metadata: ImageMetadata;
-          const modelInfo = allModels.find(m => m.id === settings.selectedModel);
-          
-          // Merge global settings with per-image overrides
-          const effectiveSettings: AppSettings = {
-            ...settings,
-            theme: img.customTheme ? img.customTheme : settings.theme,
-            includeKeywords: img.customIncludeKeywords 
-              ? (settings.includeKeywords ? `${settings.includeKeywords}, ${img.customIncludeKeywords}` : img.customIncludeKeywords) 
-              : settings.includeKeywords
-          };
-          
-          // resizeImage returns a JPEG, so we must pass 'image/jpeg' to the APIs regardless of original file type
-          // unless the API service handles conversion internally, but for safety with Gemini we send correct mime
-          const mimeTypeForAI = 'image/jpeg';
+        let success = false;
+        let finalError = 'Failed to process';
 
-          if (modelInfo?.provider === 'openai') {
-            metadata = await generateMetadataOpenAI(img.base64, mimeTypeForAI, effectiveSettings);
-          } else if (modelInfo?.provider === 'grok') {
-            metadata = await generateMetadataGrok(img.base64, mimeTypeForAI, effectiveSettings);
-          } else {
-            metadata = await generateMetadata(img.base64, mimeTypeForAI, effectiveSettings);
-          }
-          
-          // Fix: Do NOT revoke the blob URL here. 
-          // We want to keep the high-quality blob for display instead of replacing it with the resized base64.
-          // The blob URL will be cleaned up when the image is removed or the component unmounts.
+        // Provider Fallback Logic
+        const providerPriority = getProviderPriority(settings.selectedModel, settings);
 
-          setImages((prev) =>
-            prev.map((i) =>
-              i.id === img.id ? { 
-                ...i, 
-                status: ProcessingStatus.DONE, 
-                metadata,
-                // Do not overwrite previewUrl here
-              } : i
-            )
-          );
-        } catch (error: any) {
+        if (providerPriority.length === 0) {
+           finalError = "No valid API keys found in settings.";
+        } else {
+            for (const provider of providerPriority) {
+                if (success) break;
+
+                try {
+                    let metadata: ImageMetadata;
+                    
+                    // Merge global settings with per-image overrides
+                    const effectiveSettings: AppSettings = {
+                        ...settings,
+                        theme: img.customTheme ? img.customTheme : settings.theme,
+                        includeKeywords: img.customIncludeKeywords 
+                        ? (settings.includeKeywords ? `${settings.includeKeywords}, ${img.customIncludeKeywords}` : img.customIncludeKeywords) 
+                        : settings.includeKeywords
+                    };
+                    
+                    const mimeTypeForAI = 'image/jpeg';
+
+                    if (provider === 'openai') {
+                        metadata = await generateMetadataOpenAI(img.base64, mimeTypeForAI, effectiveSettings);
+                    } else if (provider === 'grok') {
+                        metadata = await generateMetadataGrok(img.base64, mimeTypeForAI, effectiveSettings);
+                    } else {
+                        // Default to Gemini
+                        metadata = await generateMetadata(img.base64, mimeTypeForAI, effectiveSettings);
+                    }
+
+                    setImages((prev) =>
+                        prev.map((i) =>
+                        i.id === img.id ? { 
+                            ...i, 
+                            status: ProcessingStatus.DONE, 
+                            metadata
+                        } : i
+                        )
+                    );
+                    success = true;
+
+                } catch (error: any) {
+                    console.warn(`Provider ${provider} failed for image ${img.file.name}:`, error);
+                    // Provide a user-friendly error snippet
+                    let msg = error.message || 'Unknown error';
+                    if (msg.includes('429')) msg = 'Quota exceeded';
+                    if (msg.includes('401')) msg = 'Invalid Key';
+                    
+                    finalError = `${provider}: ${msg}`; // Keep track of the last error
+                    // Loop continues to next provider
+                }
+            }
+        }
+
+        if (!success) {
           setImages((prev) =>
             prev.map((i) =>
               i.id === img.id
-                ? { ...i, status: ProcessingStatus.ERROR, error: error.message || 'Failed to process' }
+                ? { ...i, status: ProcessingStatus.ERROR, error: finalError }
                 : i
             )
           );
         }
 
-        // Add a small breather before picking up the next image in the queue to avoid rate limits
+        // Add a small breather before picking up the next image in the queue
         await new Promise(resolve => setTimeout(resolve, 500)); 
       }
     };

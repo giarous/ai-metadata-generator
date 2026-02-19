@@ -5,11 +5,10 @@ export const generateMetadataGrok = async (
   mimeType: string,
   settings: AppSettings
 ): Promise<ImageMetadata> => {
-  const apiKey = settings.apiKeys.grok;
-  if (!apiKey) throw new Error("No Grok API Key provided.");
+  const keysToTry = settings.apiKeys.grok;
+  if (!keysToTry || keysToTry.length === 0) throw new Error("No Grok API Key provided.");
 
-  // Use Grok's vision-capable model
-  const model = settings.selectedModel || 'grok-2-vision-1212';
+  const model = settings.selectedModel.includes('grok') ? settings.selectedModel : 'grok-2-vision-1212';
   
   const themeContext = settings.theme ? `The visual theme/style is: "${settings.theme}".` : '';
   const defaultPrompt = "Analyze the image composition, lighting, and subject matter to create metadata optimized for stock photography sales.";
@@ -35,47 +34,57 @@ export const generateMetadataGrok = async (
   
   Return valid JSON object with keys: title, description, keywords.`;
 
-  const response = await fetch("https://api.x.ai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model: model,
-      messages: [
-        {
-          role: "system",
-          content: systemPrompt
-        },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Generate metadata for this image." },
-            {
-              type: "image_url",
-              image_url: {
-                url: `data:${mimeType};base64,${base64Data}`
-              }
-            }
-          ]
-        }
-      ],
-      // Grok might not support response_format: json_object strictly yet, but we try standard openai param
-      response_format: { type: "json_object" }, 
-      stream: false
-    })
-  });
+  let lastError: Error | null = null;
 
-  if (!response.ok) {
-    const err = await response.json();
-    throw new Error(err.error?.message || "Grok API failed");
+  for (const apiKey of keysToTry) {
+    try {
+      const response = await fetch("https://api.x.ai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: model,
+          messages: [
+            {
+              role: "system",
+              content: systemPrompt
+            },
+            {
+              role: "user",
+              content: [
+                { type: "text", text: "Generate metadata for this image." },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: `data:${mimeType};base64,${base64Data}`
+                  }
+                }
+              ]
+            }
+          ],
+          response_format: { type: "json_object" }, 
+          stream: false
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error?.message || "Grok API failed");
+      }
+
+      const data = await response.json();
+      const content = data.choices[0].message.content;
+      
+      const cleanedContent = content.replace(/```json\n|\n```/g, '');
+      return JSON.parse(cleanedContent) as ImageMetadata;
+
+    } catch (error: any) {
+      console.warn(`Grok key ending in ...${apiKey.slice(-4)} failed:`, error.message);
+      lastError = error;
+    }
   }
 
-  const data = await response.json();
-  const content = data.choices[0].message.content;
-  
-  // Clean up potential markdown wrappers if Grok adds them
-  const cleanedContent = content.replace(/```json\n|\n```/g, '');
-  return JSON.parse(cleanedContent) as ImageMetadata;
+  throw lastError || new Error("All Grok API keys failed.");
 };

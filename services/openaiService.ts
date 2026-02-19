@@ -5,10 +5,10 @@ export const generateMetadataOpenAI = async (
   mimeType: string,
   settings: AppSettings
 ): Promise<ImageMetadata> => {
-  const apiKey = settings.apiKeys.openai;
-  if (!apiKey) throw new Error("No OpenAI API Key provided.");
+  const keysToTry = settings.apiKeys.openai;
+  if (!keysToTry || keysToTry.length === 0) throw new Error("No OpenAI API Key provided.");
 
-  const model = settings.selectedModel || 'gpt-4o';
+  const model = settings.selectedModel.includes('gpt') ? settings.selectedModel : 'gpt-4o';
   
   const themeContext = settings.theme ? `The visual theme/style is: "${settings.theme}".` : '';
   const defaultPrompt = "Analyze the image composition, lighting, and subject matter to create metadata optimized for stock photography sales.";
@@ -38,46 +38,57 @@ export const generateMetadataOpenAI = async (
   
   Return ONLY valid JSON with keys: "title", "description", "keywords" (array of strings). Do not wrap in markdown code blocks.`;
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model: model,
-      messages: [
-        {
-          role: "system",
-          content: systemPrompt
-        },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Generate metadata for this image." },
-            {
-              type: "image_url",
-              image_url: {
-                url: `data:${mimeType};base64,${base64Data}`
-              }
-            }
-          ]
-        }
-      ],
-      response_format: { type: "json_object" },
-      max_tokens: 1000
-    })
-  });
+  let lastError: Error | null = null;
 
-  if (!response.ok) {
-    const err = await response.json();
-    throw new Error(err.error?.message || "OpenAI API failed");
+  for (const apiKey of keysToTry) {
+    try {
+      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: model,
+          messages: [
+            {
+              role: "system",
+              content: systemPrompt
+            },
+            {
+              role: "user",
+              content: [
+                { type: "text", text: "Generate metadata for this image." },
+                {
+                  type: "image_url",
+                  image_url: {
+                    url: `data:${mimeType};base64,${base64Data}`
+                  }
+                }
+              ]
+            }
+          ],
+          response_format: { type: "json_object" },
+          max_tokens: 1000
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error?.message || "OpenAI API failed");
+      }
+
+      const data = await response.json();
+      const content = data.choices[0].message.content;
+      
+      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      return JSON.parse(cleanedContent) as ImageMetadata;
+
+    } catch (error: any) {
+      console.warn(`OpenAI key ending in ...${apiKey.slice(-4)} failed:`, error.message);
+      lastError = error;
+    }
   }
 
-  const data = await response.json();
-  const content = data.choices[0].message.content;
-  
-  // Clean up potential markdown wrappers
-  const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
-  return JSON.parse(cleanedContent) as ImageMetadata;
+  throw lastError || new Error("All OpenAI API keys failed.");
 };
