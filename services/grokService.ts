@@ -27,8 +27,8 @@ export const generateMetadataGrok = async (
   ${customPromptPart}
   
   Instructions:
-  1. Title: around ${settings.titleLength} chars.
-  2. Description: around ${settings.descriptionLength} chars.
+  1. Title: around ${settings.titleLength} chars.${settings.theme ? ` Reflect "${settings.theme}" style.` : ''}
+  2. Description: around ${settings.descriptionLength} chars.${settings.theme ? ` Mention "${settings.theme}" style.` : ''}
   3. Keywords: exactly ${settings.keywordCount} keywords.
   ${includeInstruction}
   ${excludeInstruction}

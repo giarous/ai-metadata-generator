@@ -14,6 +14,7 @@ export const useSettings = () => {
       selectedModel: 'gemini-3-flash-preview',
       customPrompt: '',
       exportOptions: ['Adobe Stock'],
+      includeSvg: false,
       apiKeys: { gemini: '', openai: '', grok: '' }
     };
 

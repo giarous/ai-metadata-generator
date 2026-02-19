@@ -191,6 +191,19 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               })}
             </div>
 
+            <div className="flex items-center gap-3 p-3 bg-slate-50 border border-slate-100 rounded-md">
+                <input 
+                  type="checkbox"
+                  id="includeSvg"
+                  checked={settings.includeSvg}
+                  onChange={(e) => setSettings(prev => ({...prev, includeSvg: e.target.checked}))}
+                  className="w-4 h-4 rounded border-slate-300 accent-blue-600 focus:ring-blue-500 cursor-pointer"
+                />
+                <label htmlFor="includeSvg" className="text-xs font-bold text-slate-600 cursor-pointer select-none">
+                  Include SVG versions
+                </label>
+            </div>
+
             <button 
               onClick={onExportCSV}
               disabled={isExportDisabled}

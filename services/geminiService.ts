@@ -52,8 +52,8 @@ export const generateMetadata = async (
   ${customPromptPart}
   
   Instructions:
-  1. Title: Create a catchy, factual, and SEO-optimized title around ${settings.titleLength} characters.
-  2. Description: Provide a brief summary of the scene around ${settings.descriptionLength} characters.
+  1. Title: Create a catchy, factual, and SEO-optimized title around ${settings.titleLength} characters.${settings.theme ? ` Ensure it reflects the "${settings.theme}" style/mood.` : ''}
+  2. Description: Provide a brief summary of the scene around ${settings.descriptionLength} characters.${settings.theme ? ` Mention the "${settings.theme}" aesthetic or how it applies to the subject.` : ''}
   3. Keywords: Provide exactly ${settings.keywordCount} relevant keywords. Focus on a mix of descriptive (what is there) and conceptual (mood, idea, style) terms.
   
   ${formatInstruction}

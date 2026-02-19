@@ -71,15 +71,32 @@ const App: React.FC = () => {
 
   // CSV Export Logic
   const handleExportCSV = () => {
-    const data = images
+    const data: any[] = [];
+    
+    images
       .filter(img => img.status === ProcessingStatus.DONE && img.metadata)
-      .map(img => ({
-        Filename: img.file.name,
-        Title: img.metadata?.title,
-        Description: img.metadata?.description,
-        Keywords: img.metadata?.keywords.join(', '),
-        ExportTargets: settings.exportOptions.join('; ')
-      }));
+      .forEach(img => {
+        // Base row with original filename
+        const baseRow = {
+          Filename: img.file.name,
+          Title: img.metadata?.title,
+          Description: img.metadata?.description,
+          Keywords: img.metadata?.keywords.join(', '),
+          ExportTargets: settings.exportOptions.join('; ')
+        };
+        data.push(baseRow);
+
+        // If 'Include SVG' setting is enabled, add a second row with .svg extension
+        if (settings.includeSvg) {
+          // Replace extension with .svg, or append if no extension found
+          const svgName = img.file.name.replace(/\.[^/.]+$/, "") + ".svg";
+          data.push({
+            ...baseRow,
+            Filename: svgName
+          });
+        }
+      });
+
     const csv = Papa.unparse(data);
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -98,11 +115,6 @@ const App: React.FC = () => {
           <h1 className="text-3xl font-bold flex items-center gap-2">
             DiYu <span className="bg-blue-600 text-white px-3 py-1 rounded-md text-2xl">Metadata</span> Generator
           </h1>
-        </div>
-
-        <div className="bg-emerald-50 border border-emerald-100 rounded-lg p-3 flex items-center justify-center gap-2 text-emerald-700 font-medium">
-          <i className="fas fa-shield-halved"></i>
-          <span>Your files are processed locally – no data is uploaded to any server</span>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6">
@@ -271,13 +283,13 @@ const App: React.FC = () => {
             <button 
               onClick={() => handleProcessStart(false)}
               disabled={isProcessing || images.length === 0}
-              className={`w-full py-5 rounded-lg font-black text-xl uppercase tracking-widest flex items-center justify-center gap-3 shadow-lg transition-all ${
+              className={`w-full py-3 rounded-lg font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-2 shadow-md transition-all ${
                 isProcessing || images.length === 0 
                   ? 'bg-slate-200 text-slate-400 cursor-not-allowed' 
                   : 'bg-blue-600 text-white hover:bg-blue-700 hover:scale-[1.01] active:scale-[0.99]'
               }`}
             >
-              {isProcessing ? <i className="fas fa-circle-notch animate-spin"></i> : <i className="fas fa-sparkles"></i>}
+              {isProcessing ? <i className="fas fa-circle-notch animate-spin text-sm"></i> : <i className="fas fa-sparkles text-sm"></i>}
               <span>{isProcessing ? 'Processing...' : 'Generate Metadata (All)'}</span>
             </button>
             
@@ -304,10 +316,14 @@ const App: React.FC = () => {
         
       </main>
 
-      <footer className="w-full bg-white py-12 border-t border-slate-100 mt-12">
-        <div className="max-w-[1400px] mx-auto px-6 text-center">
+      <footer className="w-full bg-white py-8 border-t border-slate-100 mt-12">
+        <div className="max-w-[1400px] mx-auto px-6 text-center space-y-4">
+            <div className="flex items-center justify-center gap-2 text-emerald-600 font-medium text-sm">
+              <i className="fas fa-shield-halved"></i>
+              <span>Your files are processed locally – no data is uploaded to any server</span>
+            </div>
             <p className="text-slate-400 text-xs font-medium">
-            &copy; {new Date().getFullYear()} Privacy-First AI Metadata Generator. All processing happens locally in your browser.
+            &copy; {new Date().getFullYear()} Privacy-First AI Metadata Generator.
             </p>
         </div>
       </footer>

@@ -29,8 +29,8 @@ export const generateMetadataOpenAI = async (
   ${customPromptPart}
   
   Instructions:
-  1. Title: Create a catchy, factual, and SEO-optimized title around ${settings.titleLength} characters.
-  2. Description: Provide a brief summary of the scene around ${settings.descriptionLength} characters.
+  1. Title: Create a catchy, factual, and SEO-optimized title around ${settings.titleLength} characters.${settings.theme ? ` Ensure it reflects the "${settings.theme}" style.` : ''}
+  2. Description: Provide a brief summary of the scene around ${settings.descriptionLength} characters.${settings.theme ? ` Mention the "${settings.theme}" aesthetic.` : ''}
   3. Keywords: Provide exactly ${settings.keywordCount} keywords. Focus on a mix of descriptive and conceptual terms.
   ${formatInstruction}
   ${includeInstruction}

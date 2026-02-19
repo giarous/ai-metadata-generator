@@ -40,6 +40,7 @@ export interface AppSettings {
   selectedModel: string;
   customPrompt: string;
   exportOptions: string[];
+  includeSvg: boolean;
   apiKeys: {
     gemini: string;
     openai: string;
