@@ -29,6 +29,34 @@ const App: React.FC = () => {
   // Local UI State
   const [batchTheme, setBatchTheme] = useState('');
   const [batchKeywords, setBatchKeywords] = useState('');
+  
+  // Theme State
+  const [darkMode, setDarkMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('theme');
+      // If user has saved preference, use it
+      if (saved) return saved === 'dark';
+      // Otherwise default to light
+      return false; 
+    }
+    return false;
+  });
+
+  // Apply Theme Effect
+  useEffect(() => {
+    const root = document.documentElement;
+    if (darkMode) {
+      root.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [darkMode]);
+
+  const toggleTheme = () => {
+    setDarkMode(prev => !prev);
+  };
 
   // Derive available models based on API Keys
   const availableModels = useMemo(() => {
@@ -107,14 +135,22 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-800 flex flex-col">
+    <div className="min-h-screen bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 flex flex-col transition-colors duration-300">
       <div className="h-4"></div>
 
       <main className="max-w-[1400px] mx-auto px-6 space-y-6 flex-1 w-full">
         <div className="flex justify-between items-center">
-          <h1 className="text-3xl font-bold flex items-center gap-2">
+          <h1 className="text-3xl font-bold flex items-center gap-2 text-slate-800 dark:text-white">
             DiYu <span className="bg-blue-600 text-white px-3 py-1 rounded-md text-2xl">Metadata</span> Generator
           </h1>
+          
+          <button 
+            onClick={toggleTheme}
+            className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-yellow-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all flex items-center justify-center border border-slate-200 dark:border-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          >
+            {darkMode ? <i className="fas fa-sun text-lg"></i> : <i className="fas fa-moon text-lg"></i>}
+          </button>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6">
@@ -126,29 +162,29 @@ const App: React.FC = () => {
                 <UploadZone onFilesSelected={handleFiles} />
               </div>
 
-              <div className="w-full border border-slate-200 rounded-lg bg-white shadow-sm flex flex-col relative overflow-hidden">
-                <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+              <div className="w-full border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm flex flex-col relative overflow-hidden transition-colors duration-300">
+                <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50/50 dark:bg-slate-700/50">
                    <div className="flex items-center gap-3">
                       <input 
                         type="checkbox" 
                         checked={images.length > 0 && selectedCount === images.length}
                         onChange={toggleSelectAll}
                         disabled={images.length === 0}
-                        className="w-5 h-5 rounded border-slate-300 accent-blue-400 focus:ring-blue-300 cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
+                        className="w-5 h-5 rounded border-slate-300 dark:border-slate-600 accent-blue-400 focus:ring-blue-300 cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
                       />
-                      <h4 className="font-bold text-slate-700 flex items-center gap-2 text-sm uppercase tracking-wider">
+                      <h4 className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 text-sm uppercase tracking-wider">
                         <i className="fas fa-images text-blue-500"></i> Uploaded Files
                       </h4>
                    </div>
                   <div className="flex items-center gap-3">
-                    <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase">{images.length} file(s)</span>
+                    <span className="bg-slate-200 dark:bg-slate-600 text-slate-600 dark:text-slate-300 text-[10px] px-2 py-0.5 rounded font-bold uppercase">{images.length} file(s)</span>
                   </div>
                 </div>
 
                 {/* Bulk Action Bar - Appears when items selected */}
                 {selectedCount > 0 && (
-                   <div className="bg-blue-50 border-b border-blue-100 p-3 flex flex-col md:flex-row gap-3 items-center justify-between animate-in slide-in-from-top-2">
-                      <div className="flex items-center gap-2 text-blue-700 font-bold text-xs uppercase tracking-wide">
+                   <div className="bg-blue-50 dark:bg-slate-700 border-b border-blue-100 dark:border-slate-600 p-3 flex flex-col md:flex-row gap-3 items-center justify-between animate-in slide-in-from-top-2">
+                      <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300 font-bold text-xs uppercase tracking-wide">
                         <i className="fas fa-check-square"></i> {selectedCount} Selected
                       </div>
                       
@@ -163,7 +199,7 @@ const App: React.FC = () => {
                               placeholder="Apply Theme..." 
                               value={batchTheme}
                               onChange={(e) => setBatchTheme(e.target.value)}
-                              className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-bold text-slate-700 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all shadow-sm"
+                              className="w-full pl-8 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-md text-xs font-bold text-slate-700 dark:text-slate-200 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all shadow-sm"
                             />
                          </div>
 
@@ -177,7 +213,7 @@ const App: React.FC = () => {
                               placeholder="Add Keywords..." 
                               value={batchKeywords}
                               onChange={(e) => setBatchKeywords(e.target.value)}
-                              className="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-bold text-slate-700 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all shadow-sm"
+                              className="w-full pl-8 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-md text-xs font-bold text-slate-700 dark:text-slate-200 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all shadow-sm"
                             />
                          </div>
 
@@ -199,7 +235,7 @@ const App: React.FC = () => {
                          </button>
                          <button 
                             onClick={deleteSelected}
-                            className="px-3 py-2 bg-white border border-red-200 text-red-500 rounded-md text-xs font-bold uppercase hover:bg-red-50 hover:text-red-600 shadow-sm transition-all active:scale-95"
+                            className="px-3 py-2 bg-white dark:bg-slate-800 border border-red-200 dark:border-red-900/50 text-red-500 rounded-md text-xs font-bold uppercase hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 shadow-sm transition-all active:scale-95"
                           >
                            <i className="fas fa-trash"></i>
                          </button>
@@ -209,22 +245,26 @@ const App: React.FC = () => {
 
                 <div className="flex-1 max-h-[280px] overflow-y-auto p-2 space-y-2">
                   {images.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-slate-300 py-10">
+                    <div className="h-full flex flex-col items-center justify-center text-slate-300 dark:text-slate-600 py-10">
                       <i className="fas fa-cloud-upload text-3xl mb-2"></i>
                       <p className="text-xs font-semibold">No files uploaded</p>
                     </div>
                   ) : (
                     images.map(img => (
-                      <div key={img.id} className={`flex items-center gap-3 p-3 border rounded-md group transition-all ${img.isSelected ? 'bg-blue-50/50 border-blue-200 shadow-sm' : 'bg-white border-slate-100 hover:border-blue-200 hover:shadow-sm'}`}>
+                      <div key={img.id} className={`flex items-center gap-3 p-3 border rounded-md group transition-all ${
+                          img.isSelected 
+                            ? 'bg-blue-50/50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-700 shadow-sm' 
+                            : 'bg-white dark:bg-slate-800 border-slate-100 dark:border-slate-700 hover:border-blue-200 dark:hover:border-blue-600 hover:shadow-sm'
+                        }`}>
                         <input 
                            type="checkbox"
                            checked={!!img.isSelected}
                            onChange={() => toggleSelection(img.id)}
-                           className="w-5 h-5 rounded border-slate-300 accent-blue-400 focus:ring-blue-300 cursor-pointer transition-transform active:scale-90"
+                           className="w-5 h-5 rounded border-slate-300 dark:border-slate-600 accent-blue-400 focus:ring-blue-300 cursor-pointer transition-transform active:scale-90"
                         />
-                        <img src={img.previewUrl} className="w-12 h-12 object-cover rounded bg-slate-100 shadow-sm border border-slate-200" />
+                        <img src={img.previewUrl} className="w-12 h-12 object-cover rounded bg-slate-100 dark:bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-600" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-slate-700 truncate">{img.file.name}</p>
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">{img.file.name}</p>
                           <div className="flex flex-col gap-1 mt-1">
                             {/* File Info Row */}
                             <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium leading-none">
@@ -241,13 +281,13 @@ const App: React.FC = () => {
                             {(img.customTheme || img.customIncludeKeywords) && (
                               <div className="flex flex-wrap gap-1.5 mt-0.5">
                                 {img.customTheme && (
-                                  <span className="text-[9px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded border border-purple-100 truncate max-w-[150px] flex items-center gap-1" title={`Theme: ${img.customTheme}`}>
+                                  <span className="text-[9px] bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 px-1.5 py-0.5 rounded border border-purple-100 dark:border-purple-800 truncate max-w-[150px] flex items-center gap-1" title={`Theme: ${img.customTheme}`}>
                                     <i className="fas fa-palette text-[8px] opacity-70"></i>
                                     {img.customTheme}
                                   </span>
                                 )}
                                 {img.customIncludeKeywords && (
-                                  <span className="text-[9px] bg-orange-50 text-orange-700 px-1.5 py-0.5 rounded border border-orange-100 truncate max-w-[150px] flex items-center gap-1" title={`Keywords: ${img.customIncludeKeywords}`}>
+                                  <span className="text-[9px] bg-orange-50 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 px-1.5 py-0.5 rounded border border-orange-100 dark:border-orange-800 truncate max-w-[150px] flex items-center gap-1" title={`Keywords: ${img.customIncludeKeywords}`}>
                                     <i className="fas fa-tags text-[8px] opacity-70"></i>
                                     {img.customIncludeKeywords}
                                   </span>
@@ -260,7 +300,7 @@ const App: React.FC = () => {
                            {img.status === ProcessingStatus.DONE && <i className="fas fa-check-circle text-emerald-500 text-sm"></i>}
                            {img.status === ProcessingStatus.ERROR && <i className="fas fa-exclamation-circle text-red-500 text-sm"></i>}
                            {img.status === ProcessingStatus.PROCESSING && <i className="fas fa-circle-notch animate-spin text-blue-500 text-sm"></i>}
-                           <button onClick={() => removeImage(img.id)} className="text-slate-300 hover:text-red-500 p-1.5 rounded-full hover:bg-red-50 transition-colors">
+                           <button onClick={() => removeImage(img.id)} className="text-slate-300 hover:text-red-500 p-1.5 rounded-full hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                              <i className="fas fa-times text-xs"></i>
                            </button>
                         </div>
@@ -276,7 +316,7 @@ const App: React.FC = () => {
               disabled={isProcessing || images.length === 0}
               className={`w-full py-3 rounded-lg font-bold text-sm uppercase tracking-widest flex items-center justify-center gap-2 shadow-md transition-all ${
                 isProcessing || images.length === 0 
-                  ? 'bg-slate-200 text-slate-400 cursor-not-allowed' 
+                  ? 'bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-500 cursor-not-allowed' 
                   : 'bg-blue-600 text-white hover:bg-blue-700 hover:scale-[1.01] active:scale-[0.99]'
               }`}
             >
@@ -307,13 +347,13 @@ const App: React.FC = () => {
         
       </main>
 
-      <footer className="w-full bg-white py-8 border-t border-slate-100 mt-12">
+      <footer className="w-full bg-white dark:bg-slate-900 py-8 border-t border-slate-100 dark:border-slate-800 mt-12 transition-colors duration-300">
         <div className="max-w-[1400px] mx-auto px-6 text-center space-y-4">
-            <div className="flex items-center justify-center gap-2 text-emerald-600 font-medium text-sm">
+            <div className="flex items-center justify-center gap-2 text-emerald-600 dark:text-emerald-500 font-medium text-sm">
               <i className="fas fa-shield-halved"></i>
               <span>Your files are processed locally – no data is uploaded to any server</span>
             </div>
-            <p className="text-slate-400 text-xs font-medium">
+            <p className="text-slate-400 dark:text-slate-500 text-xs font-medium">
             &copy; {new Date().getFullYear()} Privacy-First AI Metadata Generator.
             </p>
         </div>

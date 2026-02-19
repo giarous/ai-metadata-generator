@@ -64,20 +64,20 @@ export const ImageCard: React.FC<ImageCardProps> = ({
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-6 flex flex-col md:flex-row gap-6 shadow-soft group hover:border-blue-300 transition-all">
-      <div className="w-full md:w-64 h-48 bg-slate-50 rounded-lg overflow-hidden border border-slate-100 flex items-center justify-center relative shrink-0">
+    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 flex flex-col md:flex-row gap-6 shadow-soft group hover:border-blue-300 dark:hover:border-blue-600 transition-all">
+      <div className="w-full md:w-64 h-48 bg-slate-50 dark:bg-slate-900 rounded-lg overflow-hidden border border-slate-100 dark:border-slate-700 flex items-center justify-center relative shrink-0">
         <img src={image.previewUrl} className="max-h-full max-w-full object-contain" alt={image.file.name} />
       </div>
       
       <div className="flex-1 space-y-6">
         <div className="space-y-1.5">
           <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Optimized Title</label>
-          <p className="font-bold text-slate-800 leading-tight">{image.metadata.title}</p>
+          <p className="font-bold text-slate-800 dark:text-slate-100 leading-tight">{image.metadata.title}</p>
         </div>
 
         <div className="space-y-1.5">
             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Description</label>
-            <p className="text-sm text-slate-600 leading-relaxed">{image.metadata.description}</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{image.metadata.description}</p>
         </div>
         
         <div className="space-y-2">
@@ -102,7 +102,7 @@ export const ImageCard: React.FC<ImageCardProps> = ({
                   <input
                     autoFocus
                     type="text"
-                    className="px-2 py-1 bg-white border border-blue-400 rounded text-[10px] font-bold text-blue-600 w-24 outline-none"
+                    className="px-2 py-1 bg-white dark:bg-slate-900 border border-blue-400 rounded text-[10px] font-bold text-blue-600 dark:text-blue-400 w-24 outline-none"
                     value={editValue}
                     onChange={(e) => setEditValue(e.target.value)}
                     onBlur={() => handleSaveEdit(idx)}
@@ -111,7 +111,7 @@ export const ImageCard: React.FC<ImageCardProps> = ({
                 ) : (
                   <span 
                     onClick={() => handleStartEdit(idx, kw)}
-                    className="pl-2.5 pr-8 py-1 bg-slate-50 border border-slate-100 rounded text-[10px] font-bold text-slate-600 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-100 transition-all cursor-pointer flex items-center"
+                    className="pl-2.5 pr-8 py-1 bg-slate-50 dark:bg-slate-700 border border-slate-100 dark:border-slate-600 rounded text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-100 dark:hover:border-blue-800 transition-all cursor-pointer flex items-center"
                   >
                     {kw}
                     <button 
@@ -130,7 +130,7 @@ export const ImageCard: React.FC<ImageCardProps> = ({
               <input
                 type="text"
                 placeholder="+ Add tag"
-                className="px-2.5 py-1 border border-dashed border-slate-200 rounded text-[10px] font-bold text-slate-400 focus:border-blue-300 focus:text-slate-600 outline-none w-20"
+                className="px-2.5 py-1 border border-dashed border-slate-200 dark:border-slate-600 bg-transparent rounded text-[10px] font-bold text-slate-400 dark:text-slate-500 focus:border-blue-300 dark:focus:border-blue-500 focus:text-slate-600 dark:focus:text-slate-300 outline-none w-20 transition-colors"
                 value={newKeyword}
                 onChange={(e) => setNewKeyword(e.target.value)}
                 onKeyDown={handleKeyDownNew}

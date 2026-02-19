@@ -46,15 +46,15 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onFilesSelected }) => {
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className={`border-2 border-dashed rounded-lg p-6 flex flex-col sm:flex-row items-center justify-center gap-4 cursor-pointer transition-all group bg-white ${
+      className={`border-2 border-dashed rounded-lg p-6 flex flex-col sm:flex-row items-center justify-center gap-4 cursor-pointer transition-all group bg-white dark:bg-slate-800 ${
         isDragging 
-          ? 'border-blue-600 bg-blue-50' 
-          : 'border-blue-400 hover:bg-blue-50/30'
+          ? 'border-blue-600 bg-blue-50 dark:bg-blue-900/30' 
+          : 'border-blue-400 dark:border-blue-600 hover:bg-blue-50/30 dark:hover:bg-blue-900/20'
       }`}
     >
       <i className={`fas fa-cloud-arrow-up text-blue-500 text-2xl transition-transform ${isDragging ? 'scale-110' : 'group-hover:scale-110'}`}></i>
       <div className="flex items-center gap-3">
-        <span className="text-slate-500 font-medium text-sm">Drop files here or</span>
+        <span className="text-slate-500 dark:text-slate-400 font-medium text-sm">Drop files here or</span>
         <button className="bg-blue-600 text-white px-5 py-2 rounded-md font-bold text-xs uppercase tracking-wider flex items-center gap-2 pointer-events-none shadow-sm hover:bg-blue-700 transition-colors">
           <i className="fas fa-folder-open"></i> Browse
         </button>

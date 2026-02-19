@@ -4,14 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Metadata Generator | MetaGen Pro</title>
+    
+    <!-- Load Tailwind CDN safely for no-build environments -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <script>
-  // If Vite's client script isn't present, we're likely in a buildless environment like AI Studio
-  if (!document.querySelector('script[src*="@vite/client"]')) {
-    const tailwind = document.createElement('script');
-    tailwind.src = 'https://cdn.tailwindcss.com';
-    document.head.appendChild(tailwind);
-  }
-</script>
+      // Configure Tailwind CDN
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              brand: '#3b82f6',
+            }
+          }
+        }
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,8 +30,16 @@
             font-family: 'Inter', sans-serif;
             background-color: #f8fafc;
             color: #1e293b;
+            transition: background-color 0.3s ease, color 0.3s ease;
         }
-        .bg-brand { background-color: #3b82f6; } /* Primary Blue from image */
+        
+        /* Dark mode overrides when 'dark' class is on HTML tag */
+        .dark body {
+            background-color: #0f172a; /* slate-900 */
+            color: #f1f5f9; /* slate-100 */
+        }
+        
+        .bg-brand { background-color: #3b82f6; }
         .text-brand { color: #3b82f6; }
         .border-brand { border-color: #3b82f6; }
         
@@ -35,6 +52,9 @@
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+        
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        .dark ::-webkit-scrollbar-thumb:hover { background: #60a5fa; }
 
         .transition-height {
             transition: max-height 0.3s ease-in-out, opacity 0.2s ease-in-out;

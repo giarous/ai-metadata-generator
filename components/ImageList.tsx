@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { ImageFile, ProcessingStatus } from '../types';
 import { ImageCard } from './ImageCard';
@@ -24,7 +23,7 @@ export const ImageList: React.FC<ImageListProps> = ({
 
   return (
     <div className="space-y-6 pt-10 pb-20">
-      <h3 className="text-2xl font-black text-slate-800 flex items-center gap-3">
+      <h3 className="text-2xl font-black text-slate-800 dark:text-slate-100 flex items-center gap-3">
         <span className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm">{processedImages.length}</span>
         Generated Metadata Results
       </h3>
