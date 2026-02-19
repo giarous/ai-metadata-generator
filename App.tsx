@@ -119,14 +119,14 @@ const App: React.FC = () => {
 
         <div className="flex flex-col lg:flex-row gap-6">
           <div className="flex-1 space-y-6">
-            {/* Replaced Grid with Flex Row for customized width ratios */}
-            <div className="flex flex-col md:flex-row gap-6 items-start">
+            {/* Stack Upload Zone and File List vertically */}
+            <div className="flex flex-col gap-6 w-full">
               
-              <div className="w-full md:w-1/3">
+              <div className="w-full">
                 <UploadZone onFilesSelected={handleFiles} />
               </div>
 
-              <div className="w-full md:w-2/3 border border-slate-200 rounded-lg bg-white shadow-sm flex flex-col relative overflow-hidden">
+              <div className="w-full border border-slate-200 rounded-lg bg-white shadow-sm flex flex-col relative overflow-hidden">
                 <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
                    <div className="flex items-center gap-3">
                       <input 
@@ -141,15 +141,6 @@ const App: React.FC = () => {
                       </h4>
                    </div>
                   <div className="flex items-center gap-3">
-                    {images.length > 0 && (
-                      <button 
-                        onClick={() => handleProcessStart(false)}
-                        disabled={isProcessing}
-                        className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-                      >
-                        <i className="fas fa-bolt text-[9px]"></i> Process All
-                      </button>
-                    )}
                     <span className="bg-slate-200 text-slate-600 text-[10px] px-2 py-0.5 rounded font-bold uppercase">{images.length} file(s)</span>
                   </div>
                 </div>
