@@ -85,6 +85,27 @@ const App: React.FC = () => {
     await processQueue(settings, onlySelected);
   };
 
+  // Handler for Regenerating Single Image
+  const handleRegenerateSingle = async (id: string) => {
+    if (availableModels.length === 0) {
+      alert("Please add an API Key.");
+      return;
+    }
+    await processQueue(settings, false, [id]);
+  };
+
+  // Handler for Regenerating Selected
+  const handleRegenerateSelected = async () => {
+    if (availableModels.length === 0) {
+      alert("Please add an API Key.");
+      return;
+    }
+    const selectedIds = images.filter(i => i.isSelected).map(i => i.id);
+    if (selectedIds.length === 0) return;
+    
+    await processQueue(settings, false, selectedIds);
+  };
+
   const applyBatchUpdates = () => {
     const updates: any = {};
     if (batchTheme) updates.customTheme = batchTheme;
@@ -322,6 +343,15 @@ const App: React.FC = () => {
                           >
                            <i className="fas fa-play text-[10px]"></i> Process
                          </button>
+                         
+                         <button 
+                            onClick={handleRegenerateSelected}
+                            className="px-3 py-2 bg-blue-500 text-white rounded-md text-xs font-bold uppercase tracking-wider hover:bg-blue-600 flex items-center gap-2 shadow-sm transition-all active:scale-95"
+                            title="Regenerate Metadata for Selected"
+                          >
+                           <i className="fas fa-sync-alt text-[10px]"></i> Regen
+                         </button>
+
                          <button 
                             onClick={deleteSelected}
                             className="px-3 py-2 bg-white dark:bg-slate-800 border border-red-200 dark:border-red-900/50 text-red-500 rounded-md text-xs font-bold uppercase hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 shadow-sm transition-all active:scale-95"
@@ -389,6 +419,14 @@ const App: React.FC = () => {
                            {img.status === ProcessingStatus.DONE && <i className="fas fa-check-circle text-emerald-500 text-sm"></i>}
                            {img.status === ProcessingStatus.ERROR && <i className="fas fa-exclamation-circle text-red-500 text-sm"></i>}
                            {img.status === ProcessingStatus.PROCESSING && <i className="fas fa-circle-notch animate-spin text-blue-500 text-sm"></i>}
+                           
+                           {/* Quick Regenerate Button for Upload List Item */}
+                           {(img.status === ProcessingStatus.DONE || img.status === ProcessingStatus.ERROR) && (
+                              <button onClick={() => handleRegenerateSingle(img.id)} className="text-slate-300 hover:text-blue-500 p-1.5 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors" title="Regenerate">
+                                <i className="fas fa-sync-alt text-xs"></i>
+                              </button>
+                           )}
+
                            <button onClick={() => removeImage(img.id)} className="text-slate-300 hover:text-red-500 p-1.5 rounded-full hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                              <i className="fas fa-times text-xs"></i>
                            </button>
@@ -432,6 +470,7 @@ const App: React.FC = () => {
           onUpdateKeyword={updateKeyword}
           onAddKeyword={addKeyword}
           onDeleteKeyword={deleteKeyword}
+          onRegenerate={handleRegenerateSingle}
         />
         
       </main>

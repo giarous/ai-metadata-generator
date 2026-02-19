@@ -7,13 +7,15 @@ interface ImageListProps {
   onUpdateKeyword: (id: string, index: number, value: string) => void;
   onAddKeyword: (id: string, value: string) => void;
   onDeleteKeyword: (id: string, index: number) => void;
+  onRegenerate: (id: string) => void;
 }
 
 export const ImageList: React.FC<ImageListProps> = ({
   images,
   onUpdateKeyword,
   onAddKeyword,
-  onDeleteKeyword
+  onDeleteKeyword,
+  onRegenerate
 }) => {
   const processedImages = images.filter(img => img.status === ProcessingStatus.DONE);
 
@@ -35,6 +37,7 @@ export const ImageList: React.FC<ImageListProps> = ({
             onUpdateKeyword={onUpdateKeyword}
             onAddKeyword={onAddKeyword}
             onDeleteKeyword={onDeleteKeyword}
+            onRegenerate={onRegenerate}
           />
         ))}
       </div>

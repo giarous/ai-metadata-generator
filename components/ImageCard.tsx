@@ -6,13 +6,15 @@ interface ImageCardProps {
   onUpdateKeyword: (id: string, index: number, value: string) => void;
   onAddKeyword: (id: string, value: string) => void;
   onDeleteKeyword: (id: string, index: number) => void;
+  onRegenerate: (id: string) => void;
 }
 
 export const ImageCard: React.FC<ImageCardProps> = ({
   image,
   onUpdateKeyword,
   onAddKeyword,
-  onDeleteKeyword
+  onDeleteKeyword,
+  onRegenerate
 }) => {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editValue, setEditValue] = useState('');
@@ -64,15 +66,25 @@ export const ImageCard: React.FC<ImageCardProps> = ({
   }
 
   return (
-    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 flex flex-col md:flex-row gap-6 shadow-soft group hover:border-blue-300 dark:hover:border-blue-600 transition-all">
+    <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 flex flex-col md:flex-row gap-6 shadow-soft group hover:border-blue-300 dark:hover:border-blue-600 transition-all relative">
+      
       <div className="w-full md:w-64 h-48 bg-slate-50 dark:bg-slate-900 rounded-lg overflow-hidden border border-slate-100 dark:border-slate-700 flex items-center justify-center relative shrink-0">
         <img src={image.previewUrl} className="max-h-full max-w-full object-contain" alt={image.file.name} />
       </div>
       
       <div className="flex-1 space-y-6">
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Optimized Title</label>
-          <p className="font-bold text-slate-800 dark:text-slate-100 leading-tight">{image.metadata.title}</p>
+        <div className="flex justify-between items-start">
+            <div className="space-y-1.5 flex-1 pr-4">
+                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Optimized Title</label>
+                <p className="font-bold text-slate-800 dark:text-slate-100 leading-tight">{image.metadata.title}</p>
+            </div>
+            <button 
+                onClick={() => onRegenerate(image.id)}
+                className="text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700"
+                title="Regenerate Metadata"
+            >
+                <i className="fas fa-sync-alt"></i>
+            </button>
         </div>
 
         <div className="space-y-1.5">

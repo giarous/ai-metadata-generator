@@ -144,17 +144,30 @@ export const useMetadataProcessor = () => {
     });
   };
 
-  const processQueue = async (settings: AppSettings, onlySelected: boolean = false) => {
+  const processQueue = async (settings: AppSettings, onlySelected: boolean = false, specificIds: string[] = []) => {
     if (isProcessing) return;
 
-    // Filter images: PENDING and (if onlySelected is true, match selection)
-    const pendingImages = images.filter((img) => 
-      img.status === ProcessingStatus.PENDING && (!onlySelected || img.isSelected)
-    );
+    let pendingImages: ImageFile[] = [];
+
+    if (specificIds.length > 0) {
+        // Force process specific IDs regardless of current status
+        pendingImages = images.filter(img => specificIds.includes(img.id));
+    } else {
+        // Normal processing: pick pending
+        pendingImages = images.filter((img) => 
+            img.status === ProcessingStatus.PENDING && (!onlySelected || img.isSelected)
+        );
+    }
 
     if (pendingImages.length === 0) return;
 
     setIsProcessing(true);
+
+    // Initial update: Mark as PROCESSING
+    const pendingIds = pendingImages.map(p => p.id);
+    setImages((prev) =>
+        prev.map((i) => (pendingIds.includes(i.id) ? { ...i, status: ProcessingStatus.PROCESSING, error: undefined } : i))
+    );
 
     const MAX_CONCURRENT = 3;
     let currentIndex = 0;
@@ -163,10 +176,6 @@ export const useMetadataProcessor = () => {
       while (currentIndex < pendingImages.length) {
         const img = pendingImages[currentIndex];
         currentIndex++;
-
-        setImages((prev) =>
-          prev.map((i) => (i.id === img.id ? { ...i, status: ProcessingStatus.PROCESSING } : i))
-        );
 
         let success = false;
         let finalError = 'Failed to process';
