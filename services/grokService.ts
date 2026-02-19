@@ -1,4 +1,3 @@
-
 import { ImageMetadata, AppSettings } from "../types";
 
 export const generateMetadataGrok = async (
@@ -9,8 +8,8 @@ export const generateMetadataGrok = async (
   const apiKey = settings.apiKeys.grok;
   if (!apiKey) throw new Error("No Grok API Key provided.");
 
-  // Note: Assuming grok-beta/grok-vision-beta supports OpenAI-compatible vision format
-  const model = settings.selectedModel || 'grok-beta';
+  // Use Grok's vision-capable model
+  const model = settings.selectedModel || 'grok-2-vision-1212';
   
   const themeContext = settings.theme ? `The visual theme/style is: "${settings.theme}".` : '';
   const defaultPrompt = "Analyze the image composition, lighting, and subject matter to create metadata optimized for stock photography sales.";

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { ImageFile, ProcessingStatus } from '../types';
 
@@ -18,6 +17,7 @@ export const ImageCard: React.FC<ImageCardProps> = ({
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editValue, setEditValue] = useState('');
   const [newKeyword, setNewKeyword] = useState('');
+  const [copied, setCopied] = useState(false);
 
   const handleStartEdit = (index: number, value: string) => {
     setEditingIndex(index);
@@ -52,6 +52,12 @@ export const ImageCard: React.FC<ImageCardProps> = ({
     }
   };
 
+  const handleCopyAll = () => {
+    navigator.clipboard.writeText(image.metadata?.keywords.join(', ') || '');
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   // Only render if processing is done and metadata exists
   if (image.status !== ProcessingStatus.DONE || !image.metadata) {
     return null;
@@ -80,16 +86,18 @@ export const ImageCard: React.FC<ImageCardProps> = ({
               Keywords Management ({image.metadata.keywords.length})
             </label>
             <button 
-              onClick={() => navigator.clipboard.writeText(image.metadata?.keywords.join(', ') || '')} 
-              className="text-[10px] font-bold text-blue-500 uppercase tracking-widest hover:underline"
+              onClick={handleCopyAll} 
+              className={`text-[10px] font-bold uppercase tracking-widest transition-colors ${
+                copied ? 'text-emerald-500' : 'text-blue-500 hover:underline'
+              }`}
             >
-              Copy All
+              {copied ? <><i className="fas fa-check"></i> Copied!</> : 'Copy All'}
             </button>
           </div>
           
           <div className="flex flex-wrap gap-2">
             {image.metadata.keywords.map((kw, idx) => (
-              <div key={idx} className="relative group/tag">
+              <div key={`${kw}-${idx}`} className="relative group/tag">
                 {editingIndex === idx ? (
                   <input
                     autoFocus

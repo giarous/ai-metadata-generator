@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { AppSettings } from '../types';
 
@@ -8,7 +7,7 @@ export const useSettings = () => {
       titleLength: 150,
       descriptionLength: 150,
       keywordCount: 45,
-      keywordFormat: 'single',
+      keywordFormat: 'auto',
       includeKeywords: '',
       excludeKeywords: '',
       theme: '',
@@ -22,15 +21,19 @@ export const useSettings = () => {
       const saved = localStorage.getItem('metadatagen_settings_v1');
       if (saved) {
         const parsed = JSON.parse(saved);
-        // Merge parsed settings with defaults to ensure all fields exist (deep merge for apiKeys)
-        return {
-          ...defaultSettings,
-          ...parsed,
-          apiKeys: {
-            ...defaultSettings.apiKeys,
-            ...(parsed.apiKeys || {})
-          }
-        };
+        
+        // Ensure it's strictly a non-null object and not an array
+        if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+          // Merge parsed settings with defaults to ensure all fields exist (deep merge for apiKeys)
+          return {
+            ...defaultSettings,
+            ...parsed,
+            apiKeys: {
+              ...defaultSettings.apiKeys,
+              ...(parsed.apiKeys || {})
+            }
+          };
+        }
       }
     } catch (error) {
       console.error('Error loading settings from localStorage:', error);
@@ -40,7 +43,12 @@ export const useSettings = () => {
 
   // Save settings to localStorage whenever they change
   useEffect(() => {
-    localStorage.setItem('metadatagen_settings_v1', JSON.stringify(settings));
+    const timeoutId = setTimeout(() => {
+      localStorage.setItem('metadatagen_settings_v1', JSON.stringify(settings));
+    }, 500);
+
+    // Cleanup function cancels the timeout if settings change again before 500ms
+    return () => clearTimeout(timeoutId);
   }, [settings]);
 
   const toggleExportOption = (option: string) => {

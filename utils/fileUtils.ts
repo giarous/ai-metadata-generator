@@ -25,9 +25,18 @@ export const resizeImage = (base64: string, maxWidth: number = 2048): Promise<st
     img.src = base64.startsWith('data:') ? base64 : `data:image/jpeg;base64,${base64}`;
 
     img.onload = () => {
-      const canvas = document.createElement('canvas');
       let width = img.width;
       let height = img.height;
+
+      if (width <= maxWidth) {
+        // If image is already small enough, just return the original base64
+        // Logic: if it has a comma (data URI), split and take the second part. 
+        // If not (raw base64), split returns [base64] -> index 1 is undefined -> return base64.
+        resolve(base64.split(',')[1] || base64);
+        return;
+      }
+
+      const canvas = document.createElement('canvas');
 
       if (width > maxWidth) {
         height = Math.round((height * maxWidth) / width);

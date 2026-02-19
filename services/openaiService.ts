@@ -1,4 +1,3 @@
-
 import { ImageMetadata, AppSettings } from "../types";
 
 export const generateMetadataOpenAI = async (
@@ -77,5 +76,8 @@ export const generateMetadataOpenAI = async (
 
   const data = await response.json();
   const content = data.choices[0].message.content;
-  return JSON.parse(content) as ImageMetadata;
+  
+  // Clean up potential markdown wrappers
+  const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+  return JSON.parse(cleanedContent) as ImageMetadata;
 };

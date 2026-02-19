@@ -101,6 +101,12 @@ export const generateMetadata = async (
     },
   });
 
+  const candidate = response.candidates?.[0];
+  
+  if (candidate?.finishReason === 'SAFETY') {
+    throw new Error("Gemini blocked this image due to safety filters.");
+  }
+
   const text = response.text;
   if (!text) throw new Error("AI engine returned an empty response.");
   

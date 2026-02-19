@@ -9,7 +9,7 @@ export const allModels = [
   { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash (Fast)', provider: 'gemini' },
   { id: 'gemini-3-pro-preview', name: 'Gemini 3 Pro (Detailed)', provider: 'gemini' },
   { id: 'gpt-4o', name: 'OpenAI GPT-4o', provider: 'openai' },
-  { id: 'grok-beta', name: 'Grok Beta', provider: 'grok' }
+  { id: 'grok-2-vision-1212', name: 'Grok 2 Vision', provider: 'grok' }
 ];
 
 export const useMetadataProcessor = () => {
@@ -71,13 +71,14 @@ export const useMetadataProcessor = () => {
   }, []);
 
   const removeImage = useCallback((id: string) => {
-    setImages(prev => {
-      const imgToRemove = prev.find(img => img.id === id);
-      if (imgToRemove && imgToRemove.previewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(imgToRemove.previewUrl);
-      }
-      return prev.filter(img => img.id !== id);
-    });
+    // 1. Perform side-effect using the ref BEFORE updating state
+    const imgToRemove = imagesRef.current.find(img => img.id === id);
+    if (imgToRemove && imgToRemove.previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(imgToRemove.previewUrl);
+    }
+    
+    // 2. Pure state update
+    setImages(prev => prev.filter(img => img.id !== id));
   }, []);
 
   // --- Selection Logic ---
@@ -96,15 +97,15 @@ export const useMetadataProcessor = () => {
   }, []);
 
   const deleteSelected = useCallback(() => {
-    setImages(prev => {
-      // Cleanup URLs for items being removed
-      prev.forEach(img => {
-        if (img.isSelected && img.previewUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(img.previewUrl);
-        }
-      });
-      return prev.filter(img => !img.isSelected);
+    // 1. Perform side-effect using the ref
+    imagesRef.current.forEach(img => {
+      if (img.isSelected && img.previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(img.previewUrl);
+      }
     });
+    
+    // 2. Pure state update
+    setImages(prev => prev.filter(img => !img.isSelected));
   }, []);
 
   const updateSelectedImages = useCallback((updates: Partial<ImageFile>) => {
@@ -166,9 +167,9 @@ export const useMetadataProcessor = () => {
             metadata = await generateMetadata(img.base64, mimeTypeForAI, effectiveSettings);
           }
           
-          if (img.previewUrl && img.previewUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(img.previewUrl);
-          }
+          // Fix: Do NOT revoke the blob URL here. 
+          // We want to keep the high-quality blob for display instead of replacing it with the resized base64.
+          // The blob URL will be cleaned up when the image is removed or the component unmounts.
 
           setImages((prev) =>
             prev.map((i) =>
@@ -176,7 +177,7 @@ export const useMetadataProcessor = () => {
                 ...i, 
                 status: ProcessingStatus.DONE, 
                 metadata,
-                previewUrl: `data:image/jpeg;base64,${i.base64}` 
+                // Do not overwrite previewUrl here
               } : i
             )
           );
@@ -189,6 +190,9 @@ export const useMetadataProcessor = () => {
             )
           );
         }
+
+        // Add a small breather before picking up the next image in the queue to avoid rate limits
+        await new Promise(resolve => setTimeout(resolve, 500)); 
       }
     };
 

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { AppSettings } from '../types';
 
@@ -290,12 +289,12 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         <div className={getContainerClass(isApiKeysExpanded)}>
           <div className="p-5 space-y-5 bg-white">
             <div className="space-y-4">
-              {['grok', 'gemini', 'openai'].map((key) => (
+              {(['grok', 'gemini', 'openai'] as const).map((key) => (
                 <div key={key} className="space-y-1.5">
                   <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{key} Key</label>
                   <input 
                     type="password"
-                    value={(settings.apiKeys as any)[key]}
+                    value={settings.apiKeys[key]}
                     onChange={(e) => setSettings(prev => ({...prev, apiKeys: {...prev.apiKeys, [key]: e.target.value}}))}
                     placeholder={`Paste ${key} key...`}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs focus:border-blue-500 outline-none transition-colors"
