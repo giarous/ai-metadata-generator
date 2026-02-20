@@ -5,10 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Metadata Generator</title>
     
-    <!-- Load Tailwind CDN safely for no-build environments -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-      // Configure Tailwind CDN
       tailwind.config = {
         darkMode: 'class',
         theme: {
@@ -33,10 +31,9 @@
             transition: background-color 0.3s ease, color 0.3s ease;
         }
         
-        /* Dark mode overrides when 'dark' class is on HTML tag */
         .dark body {
-            background-color: #0f172a; /* slate-900 */
-            color: #f1f5f9; /* slate-100 */
+            background-color: #0f172a;
+            color: #f1f5f9;
         }
         
         .bg-brand { background-color: #3b82f6; }
@@ -47,7 +44,6 @@
             box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
         }
 
-        /* Custom scrollbar */
         ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }

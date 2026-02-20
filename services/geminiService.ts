@@ -7,15 +7,12 @@ export const generateMetadata = async (
   settings: AppSettings
 ): Promise<ImageMetadata> => {
   
-  // Prioritize the user's custom keys
-  // Safe access to process.env for browser environments (Fallback)
   const systemKey = (typeof process !== 'undefined' && process.env && process.env.API_KEY) 
     ? process.env.API_KEY 
     : undefined;
 
   let keysToTry = [...settings.apiKeys.gemini];
   
-  // If no user keys, try system key
   if (keysToTry.length === 0 && systemKey) {
     keysToTry.push(systemKey);
   }
@@ -24,7 +21,6 @@ export const generateMetadata = async (
     throw new Error("No Gemini API Key provided.");
   }
 
-  // Use the user's selected model or fallback to Flash
   const modelName = settings.selectedModel.includes('gemini') 
     ? settings.selectedModel 
     : 'gemini-3-flash-preview';
@@ -65,7 +61,6 @@ export const generateMetadata = async (
 
   let lastError: Error | null = null;
 
-  // KEY RETRY LOOP
   for (const apiKey of keysToTry) {
     try {
       const ai = new GoogleGenAI({ apiKey });
@@ -123,10 +118,8 @@ export const generateMetadata = async (
     } catch (error: any) {
       console.warn(`Gemini key ending in ...${apiKey.slice(-4)} failed:`, error.message);
       lastError = error;
-      // Continue to next key
     }
   }
 
-  // If we get here, all keys failed
   throw lastError || new Error("All Gemini API keys failed.");
 };

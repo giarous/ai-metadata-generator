@@ -60,7 +60,6 @@ export const ImageCard: React.FC<ImageCardProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Only render if processing is done and metadata exists
   if (image.status !== ProcessingStatus.DONE || !image.metadata) {
     return null;
   }
@@ -137,7 +136,6 @@ export const ImageCard: React.FC<ImageCardProps> = ({
               </div>
             ))}
             
-            {/* Add New Tag Input */}
             <div className="flex items-center gap-1">
               <input
                 type="text"

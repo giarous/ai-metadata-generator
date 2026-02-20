@@ -18,7 +18,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   onExportCSV,
   isExportDisabled
 }) => {
-  // Collapsible States - Defaulting to false (collapsed)
   const [isParamsExpanded, setIsParamsExpanded] = useState(false);
   const [isExportExpanded, setIsExportExpanded] = useState(false);
   const [isModelExpanded, setIsModelExpanded] = useState(false);
@@ -26,10 +25,8 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   const [isPromptExpanded, setIsPromptExpanded] = useState(false);
   const [isApiKeysExpanded, setIsApiKeysExpanded] = useState(true); // Default open for visibility
 
-  // State for new key input
   const [newKeyValues, setNewKeyValues] = useState<{ [key: string]: string }>({ gemini: '', openai: '', grok: '' });
 
-  // Helper styles
   const getChevronClass = (isExpanded: boolean) => 
     `fas fa-chevron-up transition-transform duration-300 ${!isExpanded ? 'rotate-180' : ''}`;
 
@@ -38,7 +35,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
   const headerBtnClass = "w-full flex items-center justify-between p-4 bg-slate-50/50 dark:bg-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors border-b border-slate-100 dark:border-slate-700";
 
-  // Key Management Handlers
   const handleAddKey = (provider: 'gemini' | 'openai' | 'grok') => {
      const val = newKeyValues[provider].trim();
      if (!val) return;
@@ -71,7 +67,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   return (
     <aside className="w-full lg:w-[380px] space-y-4">
       
-      {/* Parameters Section */}
       <section className="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-colors">
         <button onClick={() => setIsParamsExpanded(!isParamsExpanded)} className={headerBtnClass}>
           <h3 className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 uppercase tracking-widest text-sm">
@@ -82,7 +77,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         
         <div className={getContainerClass(isParamsExpanded)}>
            <div className="p-6 space-y-6">
-              {/* Title Length */}
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
                     <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
@@ -100,7 +94,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 />
               </div>
               
-              {/* Keyword Count */}
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
                     <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
@@ -118,7 +111,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 />
               </div>
 
-              {/* Description Length */}
               <div className="space-y-3">
                 <div className="flex justify-between items-center">
                     <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
@@ -136,7 +128,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 />
               </div>
 
-              {/* Keyword Format */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     <i className="fas fa-list-ul text-slate-400"></i> Keyword Format
@@ -159,7 +150,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 </div>
               </div>
 
-              {/* Include Keywords */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     <i className="fas fa-plus-circle text-slate-400"></i> Include Keywords
@@ -175,7 +165,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                 </div>
               </div>
 
-              {/* Exclude Keywords */}
               <div className="space-y-2">
                 <label className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
                     <i className="fas fa-minus-circle text-slate-400"></i> Exclude Keywords
@@ -194,7 +183,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
       </section>
 
-      {/* Export Options */}
       <section className="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-colors">
         <button onClick={() => setIsExportExpanded(!isExportExpanded)} className={headerBtnClass}>
           <h3 className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 text-sm uppercase tracking-wider">
@@ -248,7 +236,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
       </section>
 
-      {/* Model Selection */}
       <section className="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-colors">
         <button onClick={() => setIsModelExpanded(!isModelExpanded)} className={headerBtnClass}>
           <h3 className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 text-sm uppercase tracking-wider">
@@ -279,7 +266,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
       </section>
 
-      {/* Theme & Style */}
       <section className="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-colors">
         <button onClick={() => setIsThemeExpanded(!isThemeExpanded)} className={headerBtnClass}>
           <h3 className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 text-sm uppercase tracking-wider">
@@ -307,7 +293,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
       </section>
 
-      {/* Custom Prompt */}
       <section className="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-colors">
         <button onClick={() => setIsPromptExpanded(!isPromptExpanded)} className={headerBtnClass}>
           <h3 className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2 text-sm uppercase tracking-wider">
@@ -329,7 +314,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
       </section>
 
-      {/* API Keys - Multi-key support */}
       <section className="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden mb-8 transition-colors">
         <button 
           onClick={() => setIsApiKeysExpanded(!isApiKeysExpanded)}
@@ -360,7 +344,6 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                     <span className="text-[9px] text-slate-400 font-bold">{settings.apiKeys[provider].length} active</span>
                  </div>
                  
-                 {/* Existing Keys List */}
                  <div className="space-y-1.5">
                     {settings.apiKeys[provider].map((key, idx) => (
                        <div key={idx} className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 p-1.5 rounded border border-slate-200 dark:border-slate-700">
@@ -376,8 +359,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
                        </div>
                     ))}
                  </div>
-
-                 {/* Add New Key Input */}
+                 
                  <div className="flex gap-2">
                     <input 
                        type="password"

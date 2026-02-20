@@ -16,13 +16,11 @@ export const useMetadataProcessor = () => {
   const [images, setImages] = useState<ImageFile[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   
-  // Track images ref for cleanup on unmount
   const imagesRef = useRef<ImageFile[]>([]);
   useEffect(() => {
     imagesRef.current = images;
   }, [images]);
 
-  // Cleanup object URLs on unmount
   useEffect(() => {
     return () => {
       imagesRef.current.forEach(img => {
@@ -73,17 +71,13 @@ export const useMetadataProcessor = () => {
   }, []);
 
   const removeImage = useCallback((id: string) => {
-    // 1. Perform side-effect using the ref BEFORE updating state
     const imgToRemove = imagesRef.current.find(img => img.id === id);
     if (imgToRemove && imgToRemove.previewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(imgToRemove.previewUrl);
     }
     
-    // 2. Pure state update
     setImages(prev => prev.filter(img => img.id !== id));
   }, []);
-
-  // --- Selection Logic ---
 
   const toggleSelection = useCallback((id: string) => {
     setImages(prev => prev.map(img => 
@@ -99,14 +93,12 @@ export const useMetadataProcessor = () => {
   }, []);
 
   const deleteSelected = useCallback(() => {
-    // 1. Perform side-effect using the ref
     imagesRef.current.forEach(img => {
       if (img.isSelected && img.previewUrl.startsWith('blob:')) {
         URL.revokeObjectURL(img.previewUrl);
       }
     });
     
-    // 2. Pure state update
     setImages(prev => prev.filter(img => !img.isSelected));
   }, []);
 
@@ -118,26 +110,18 @@ export const useMetadataProcessor = () => {
 
   const selectedCount = useMemo(() => images.filter(i => i.isSelected).length, [images]);
 
-  // --- Processing Logic ---
-
-  /**
-   * Generates a priority list of providers.
-   * Starts with the selected provider, then follows with others that have keys configured.
-   */
   const getProviderPriority = (selectedModelId: string, settings: AppSettings) => {
     const selectedModel = allModels.find(m => m.id === selectedModelId);
     const primaryProvider = selectedModel ? selectedModel.provider : 'gemini';
     
     const providers = ['gemini', 'openai', 'grok'];
     
-    // Sort: primary first, then others
     const sortedProviders = providers.sort((a, b) => {
       if (a === primaryProvider) return -1;
       if (b === primaryProvider) return 1;
       return 0;
     });
 
-    // Filter out providers with no keys
     return sortedProviders.filter(p => {
         const keys = settings.apiKeys[p as keyof typeof settings.apiKeys];
         return keys && keys.length > 0;
@@ -150,10 +134,10 @@ export const useMetadataProcessor = () => {
     let pendingImages: ImageFile[] = [];
 
     if (specificIds.length > 0) {
-        // Force process specific IDs regardless of current status
+        
         pendingImages = images.filter(img => specificIds.includes(img.id));
     } else {
-        // Normal processing: pick pending
+        
         pendingImages = images.filter((img) => 
             img.status === ProcessingStatus.PENDING && (!onlySelected || img.isSelected)
         );
@@ -163,7 +147,6 @@ export const useMetadataProcessor = () => {
 
     setIsProcessing(true);
 
-    // Initial update: Mark as PROCESSING
     const pendingIds = pendingImages.map(p => p.id);
     setImages((prev) =>
         prev.map((i) => (pendingIds.includes(i.id) ? { ...i, status: ProcessingStatus.PROCESSING, error: undefined } : i))
@@ -180,7 +163,6 @@ export const useMetadataProcessor = () => {
         let success = false;
         let finalError = 'Failed to process';
 
-        // Provider Fallback Logic
         const providerPriority = getProviderPriority(settings.selectedModel, settings);
 
         if (providerPriority.length === 0) {
@@ -192,7 +174,6 @@ export const useMetadataProcessor = () => {
                 try {
                     let metadata: ImageMetadata;
                     
-                    // Merge global settings with per-image overrides
                     const effectiveSettings: AppSettings = {
                         ...settings,
                         theme: img.customTheme ? img.customTheme : settings.theme,
@@ -208,7 +189,6 @@ export const useMetadataProcessor = () => {
                     } else if (provider === 'grok') {
                         metadata = await generateMetadataGrok(img.base64, mimeTypeForAI, effectiveSettings);
                     } else {
-                        // Default to Gemini
                         metadata = await generateMetadata(img.base64, mimeTypeForAI, effectiveSettings);
                     }
 
@@ -225,13 +205,11 @@ export const useMetadataProcessor = () => {
 
                 } catch (error: any) {
                     console.warn(`Provider ${provider} failed for image ${img.file.name}:`, error);
-                    // Provide a user-friendly error snippet
                     let msg = error.message || 'Unknown error';
                     if (msg.includes('429')) msg = 'Quota exceeded';
                     if (msg.includes('401')) msg = 'Invalid Key';
                     
-                    finalError = `${provider}: ${msg}`; // Keep track of the last error
-                    // Loop continues to next provider
+                    finalError = `${provider}: ${msg}`; 
                 }
             }
         }
@@ -246,7 +224,6 @@ export const useMetadataProcessor = () => {
           );
         }
 
-        // Add a small breather before picking up the next image in the queue
         await new Promise(resolve => setTimeout(resolve, 500)); 
       }
     };

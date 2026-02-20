@@ -23,7 +23,6 @@ export interface ImageFile {
   sizeFormatted: string;
   dimensions?: string;
   
-  // Selection and Bulk Edit State
   isSelected?: boolean;
   customTheme?: string;
   customIncludeKeywords?: string;

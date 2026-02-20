@@ -34,7 +34,6 @@ export const UploadZone: React.FC<UploadZoneProps> = ({ onFilesSelected }) => {
     if (e.target.files && e.target.files.length > 0) {
       onFilesSelected(e.target.files);
     }
-    // Reset input so same files can be selected again if needed
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
