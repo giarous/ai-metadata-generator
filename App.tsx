@@ -8,7 +8,6 @@ import { ImageList } from './components/ImageList';
 import { UploadZone } from './components/UploadZone';
 
 const App: React.FC = () => {
-  // Use Custom Hooks
   const { settings, setSettings, toggleExportOption } = useSettings();
   const { 
     images, 
@@ -34,15 +33,12 @@ const App: React.FC = () => {
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('theme');
-      // If user has saved preference, use it
       if (saved) return saved === 'dark';
-      // Otherwise default to light
       return false; 
     }
     return false;
   });
 
-  // Apply Theme Effect
   useEffect(() => {
     const root = document.documentElement;
     if (darkMode) {
@@ -66,7 +62,6 @@ const App: React.FC = () => {
     });
   }, [settings.apiKeys]);
 
-  // Auto-select valid model
   useEffect(() => {
     if (availableModels.length > 0) {
       const currentIsValid = availableModels.some(m => m.id === settings.selectedModel);
@@ -251,7 +246,7 @@ const App: React.FC = () => {
       <main className="max-w-[1400px] mx-auto px-6 space-y-6 flex-1 w-full">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold flex items-center gap-2 text-slate-800 dark:text-white">
-            DiYu <span className="bg-blue-600 text-white px-3 py-1 rounded-md text-2xl">Metadata</span> Generator
+            <span className="bg-blue-600 text-white px-3 py-1 rounded-md text-2xl">Metadata</span> Generator
           </h1>
           
           <button 
@@ -265,7 +260,6 @@ const App: React.FC = () => {
 
         <div className="flex flex-col lg:flex-row gap-6">
           <div className="flex-1 space-y-6">
-            {/* Stack Upload Zone and File List vertically */}
             <div className="flex flex-col gap-6 w-full">
               
               <div className="w-full">
@@ -291,7 +285,6 @@ const App: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Bulk Action Bar - Appears when items selected */}
                 {selectedCount > 0 && (
                    <div className="bg-blue-50 dark:bg-slate-700 border-b border-blue-100 dark:border-slate-600 p-3 flex flex-col md:flex-row gap-3 items-center justify-between animate-in slide-in-from-top-2">
                       <div className="flex items-center gap-2 text-blue-700 dark:text-blue-300 font-bold text-xs uppercase tracking-wide">
@@ -299,7 +292,6 @@ const App: React.FC = () => {
                       </div>
                       
                       <div className="flex flex-1 items-center gap-2 w-full md:w-auto">
-                         {/* Batch Theme Input */}
                          <div className="relative flex-1 group">
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <i className="fas fa-palette text-slate-400 group-focus-within:text-blue-500 transition-colors text-xs"></i>
@@ -313,7 +305,6 @@ const App: React.FC = () => {
                             />
                          </div>
 
-                         {/* Batch Keywords Input */}
                          <div className="relative flex-1 group">
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                 <i className="fas fa-tags text-slate-400 group-focus-within:text-blue-500 transition-colors text-xs"></i>
@@ -385,7 +376,7 @@ const App: React.FC = () => {
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">{img.file.name}</p>
                           <div className="flex flex-col gap-1 mt-1">
-                            {/* File Info Row */}
+                            
                             <div className="flex items-center gap-2 text-[10px] text-slate-400 font-medium leading-none">
                               <span>{img.sizeFormatted}</span>
                               {img.dimensions && (
@@ -395,8 +386,7 @@ const App: React.FC = () => {
                                 </>
                               )}
                             </div>
-                            
-                            {/* Metadata Badges Row */}
+                          
                             {(img.customTheme || img.customIncludeKeywords) && (
                               <div className="flex flex-wrap gap-1.5 mt-0.5">
                                 {img.customTheme && (
@@ -420,7 +410,6 @@ const App: React.FC = () => {
                            {img.status === ProcessingStatus.ERROR && <i className="fas fa-exclamation-circle text-red-500 text-sm"></i>}
                            {img.status === ProcessingStatus.PROCESSING && <i className="fas fa-circle-notch animate-spin text-blue-500 text-sm"></i>}
                            
-                           {/* Quick Regenerate Button for Upload List Item */}
                            {(img.status === ProcessingStatus.DONE || img.status === ProcessingStatus.ERROR) && (
                               <button onClick={() => handleRegenerateSingle(img.id)} className="text-slate-300 hover:text-blue-500 p-1.5 rounded-full hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors" title="Regenerate">
                                 <i className="fas fa-sync-alt text-xs"></i>
@@ -464,7 +453,6 @@ const App: React.FC = () => {
 
         </div>
 
-        {/* Results Area (Extracted) */}
         <ImageList 
           images={images}
           onUpdateKeyword={updateKeyword}
